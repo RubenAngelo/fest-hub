@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - MyEventHub{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Relatórios: compatibilidade com estrutura do include (stat-header, stat-value-container) */
+.stat-card { background: var(--white); border-radius: var(--radius-xl); box-shadow: var(--shadow-md); border-left: 4px solid var(--primary-color); min-height: 160px; padding: 1rem; }
+.stat-card .stat-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }
+.stat-card .stat-header h6 { margin: 0; font-size: 0.95rem; font-weight: 600; color: var(--gray-700); }
+.stat-card .stat-value-container .stat-value { font-size: 1.5rem; font-weight: 800; color: var(--gray-900); }
+.stat-card .stat-value.small { font-size: 1.25rem; }
+.stat-card .stat-value.medium { font-size: 1.4rem; }
+.stat-card.success { border-left-color: #059669; }
+.stat-card.warning { border-left-color: var(--warning-color); }
+.stat-card.info { border-left-color: var(--primary-color); }
+.stat-card > div { padding: 0.25rem 0; }
+.stat-card p.small { color: var(--gray-600); font-size: 0.8rem; }
+.barraca-row { cursor: pointer; transition: background-color 0.2s; }
+.barraca-row:hover { background-color: #f8f9fa; }
+.btn-expandir { width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+.collapse.show { display: table-row !important; }
+tr.collapse td { padding: 0 !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="mb-2">
+            <i class="bi bi-house-door text-primary"></i> Bem-vindo ao MyEventHub
+        </h1>
+        {% if evento_atual and evento_atual.nome %}
+        <p class="lead text-muted mb-4">
+            <i class="bi bi-calendar-event me-1"></i> {{ evento_atual.nome }}
+            {% if current_user.tipo == 'organizador' and current_user.eventos_organizados.count() > 1 %}
+            <a href="{{ url_for('meus_eventos') }}" class="btn btn-sm btn-outline-primary ms-2">Trocar evento</a>
+            {% endif %}
+        </p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="card dashboard-stat-card dashboard-stat-card--primary h-100">
+            <div class="card-body">
+                <div class="stat-icon"><i class="bi bi-people"></i></div>
+                <div class="stat-value">{{ total_clientes }}</div>
+                <div class="stat-label">Clientes</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card dashboard-stat-card dashboard-stat-card--info h-100">
+            <div class="card-body">
+                <div class="stat-icon"><i class="bi bi-shop"></i></div>
+                <div class="stat-value">{{ total_barracas }}</div>
+                <div class="stat-label">Barracas</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card dashboard-stat-card dashboard-stat-card--primary h-100">
+            <div class="card-body">
+                <div class="stat-icon"><i class="bi bi-box"></i></div>
+                <div class="stat-value">{{ total_produtos }}</div>
+                <div class="stat-label">Produtos</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="card dashboard-stat-card dashboard-stat-card--success h-100">
+            <div class="card-body">
+                <div class="stat-icon"><i class="bi bi-cart-check"></i></div>
+                <div class="stat-value">{{ total_vendas }}</div>
+                <div class="stat-label">Vendas</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Card Limite de Créditos (UX/UI profissional) -->
+<div class="row g-4 mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm overflow-hidden" style="border-radius: 16px; border: 1px solid rgba(0,0,0,.06);">
+            <div class="card-body p-0">
+                <div class="row g-0 align-items-stretch">
+                    <!-- Coluna principal: saldo restante (hero) -->
+                    <div class="col-12 col-lg-4 d-flex flex-column justify-content-center p-4 p-lg-5" style="background: linear-gradient(160deg, #0f766e 0%, #0d9488 50%, #14b8a6 100%); color: white;">
+                        <div class="d-flex align-items-center gap-2 mb-2 opacity-90">
+                            <span class="rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: rgba(255,255,255,.2);">
+                                <i class="bi bi-wallet2 fs-5"></i>
+                            </span>
+                            <span class="small fw-semibold text-uppercase tracking-wide">Saldo restante para vender</span>
+                        </div>
+                        <div class="display-5 fw-bold mb-1 lh-1">R$ {{ "%.2f"|format(limite_creditos.saldo_restante_para_vender) }}</div>
+                        <p class="small mb-0 opacity-90">Crédito que ainda pode ser vendido aos clientes</p>
+                    </div>
+                    <!-- Coluna: métricas + barra + ação -->
+                    <div class="col-12 col-lg-8 p-4 p-lg-5 bg-light bg-opacity-50">
+                        <div class="mb-3">
+                            <span class="text-muted small fw-semibold text-uppercase">Limite de créditos</span>
+                            <span class="text-muted small ms-1">(regra {{ limite_creditos.limite_percentual|int }}% do valor em produtos)</span>
+                        </div>
+                        <!-- Fórmula visual -->
+                        <p class="small text-muted mb-3 mb-md-4">
+                            <span class="d-inline-block me-2">Restante</span>
+                            <span class="d-inline-block mx-1">=</span>
+                            <span class="d-inline-block fw-semibold text-dark me-2">Disponível para vender</span>
+                            <span class="d-inline-block mx-1">−</span>
+                            <span class="d-inline-block fw-semibold text-dark">Saldo vendido de créditos</span>
+                        </p>
+                        <div class="row g-3 mb-4">
+                            <div class="col-6 col-md-4">
+                                <div class="p-3 rounded-3 h-100" style="background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.06);">
+                                    <div class="small text-muted fw-semibold text-uppercase mb-1">Disponível para vender</div>
+                                    <div class="fs-5 fw-bold text-success">R$ {{ "%.2f"|format(limite_creditos.saldo_disponivel_para_vender) }}</div>
+                                    <div class="small text-muted">Teto ({{ (limite_creditos.limite_percentual or 110)|int }}% do estoque)</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <div class="p-3 rounded-3 h-100" style="background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.06);">
+                                    <div class="small text-muted fw-semibold text-uppercase mb-1">Saldo vendido de créditos</div>
+                                    <div class="fs-5 fw-bold text-secondary">R$ {{ "%.2f"|format(limite_creditos.saldo_vendido_creditos) }}</div>
+                                    <div class="small text-muted">Saldos em clientes + vendas</div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-4 d-flex align-items-stretch">
+                                <div class="p-3 rounded-3 w-100 d-flex flex-column" style="background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.06);">
+                                    <div class="small text-muted fw-semibold text-uppercase mb-1">Valor em produtos</div>
+                                    <div class="fs-5 fw-bold text-primary">R$ {{ "%.2f"|format(limite_creditos.valor_em_produtos) }}</div>
+                                    <div class="small text-muted mt-auto">Estoque (preço × qtd)</div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Barra de uso -->
+                        {% set pct = (limite_creditos.saldo_disponivel_para_vender > 0) and ((limite_creditos.saldo_vendido_creditos / limite_creditos.saldo_disponivel_para_vender) * 100) or 0 %}
+                        {% set pct_cap = 100 if pct > 100 else pct %}
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="text-muted">Uso do limite</span>
+                                <span class="fw-semibold">{{ "%.0f"|format(pct) }}%</span>
+                            </div>
+                            <div class="progress rounded-pill" style="height: 8px; background: rgba(0,0,0,.08);">
+                                <div class="progress-bar rounded-pill" role="progressbar" style="width: {{ pct_cap }}%; background: linear-gradient(90deg, #0d9488, #14b8a6);" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                        </div>
+                        <form method="POST" action="{{ url_for('admin_resetar_creditos') }}" class="d-inline" onsubmit="return confirm('Zerar o saldo de créditos de TODOS os clientes? Esta ação não pode ser desfeita.');">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i> Resetar créditos de todos os clientes
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Relatórios e estatísticas (incorporados ao dashboard) -->
+<section id="relatorios" class="mt-5">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <h2 class="h4 mb-0">
+                    <i class="bi bi-graph-up text-primary me-2"></i> Relatórios e estatísticas
+                </h2>
+                <a href="{{ url_for('admin_exportar_relatorio') }}" class="btn btn-success">
+                    <i class="bi bi-download me-1"></i> Baixar Relatório
+                </a>
+            </div>
+        </div>
+    </div>
+    {% include 'includes/relatorios_tabs.html' %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const buscaInput = document.getElementById('busca-barracas');
+    const limparBtn = document.getElementById('limpar-busca-barracas');
+    const contador = document.getElementById('contador-barracas');
+    const barracasContainer = document.getElementById('barracas-container');
+    if (buscaInput) {
+        buscaInput.addEventListener('input', function() {
+            const termo = this.value.toLowerCase().trim();
+            let visiveis = 0;
+            if (barracasContainer) {
+                barracasContainer.querySelectorAll('.barraca-row').forEach(function(row) {
+                    const nome = row.dataset.barracaNome || '';
+                    const detalhesRow = row.nextElementSibling;
+                    if (nome.indexOf(termo) !== -1) {
+                        row.style.display = '';
+                        if (detalhesRow && detalhesRow.classList.contains('collapse')) detalhesRow.style.display = '';
+                        visiveis++;
+                    } else {
+                        row.style.display = 'none';
+                        if (detalhesRow && detalhesRow.classList.contains('collapse')) detalhesRow.style.display = 'none';
+                    }
+                });
+            }
+            var barracasMobile = document.getElementById('barracas-container-mobile');
+            if (barracasMobile) {
+                barracasMobile.querySelectorAll('.barraca-card').forEach(function(card) {
+                    if ((card.dataset.barracaNome || '').indexOf(termo) !== -1) {
+                        card.style.display = '';
+                        visiveis++;
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            }
+            if (contador) contador.textContent = visiveis;
+        });
+        if (limparBtn) {
+            limparBtn.addEventListener('click', function() {
+                buscaInput.value = '';
+                buscaInput.dispatchEvent(new Event('input'));
+                buscaInput.focus();
+            });
+        }
+    }
+    document.querySelectorAll('.btn-expandir').forEach(function(btn) {
+        var targetId = btn.getAttribute('data-bs-target');
+        var targetElement = targetId ? document.querySelector(targetId) : null;
+        if (targetElement) {
+            var icon = btn.querySelector('i');
+            targetElement.addEventListener('shown.bs.collapse', function() {
+                if (icon) { icon.classList.remove('bi-chevron-down'); icon.classList.add('bi-chevron-up'); }
+            });
+            targetElement.addEventListener('hidden.bs.collapse', function() {
+                if (icon) { icon.classList.remove('bi-chevron-up'); icon.classList.add('bi-chevron-down'); }
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

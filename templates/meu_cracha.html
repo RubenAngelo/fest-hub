@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block title %}Meu Crachá - MyEventHub{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+    <div class="row justify-content-center">
+        <div class="col-12 col-lg-8">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-3">
+                        <img
+                            src="{{ url_for('serve_logo', filename='myeventhub_logo_miniatura.png') }}"
+                            alt="MyEventHub"
+                            style="height: 44px; width: auto;"
+                        >
+                        <div class="flex-grow-1">
+                            <h2 class="fw-bold mb-0">Meu crachá</h2>
+                            <div class="text-muted">Escaneie o QR code do seu crachá para consultar saldo e histórico.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div class="fw-semibold">
+                            <i class="bi bi-qr-code-scan me-2 text-primary"></i>
+                            Leitor de QR code
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary" id="btnStart">
+                                <i class="bi bi-camera-video me-2"></i> Iniciar câmera
+                            </button>
+                            <button class="btn btn-outline-danger" id="btnStop" style="display:none;">
+                                <i class="bi bi-stop-circle me-2"></i> Parar
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="ratio ratio-16x9 bg-light rounded overflow-hidden">
+                        <video id="video" autoplay playsinline style="display:none;"></video>
+                        <canvas id="canvas" style="display:none;"></canvas>
+                        <div id="placeholder" class="d-flex align-items-center justify-content-center text-muted">
+                            <div class="text-center p-3">
+                                <i class="bi bi-camera-video fs-1 d-block mb-2"></i>
+                                Clique em “Iniciar câmera” e posicione o QR code no enquadramento.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info border-0 mt-3 mb-0">
+                        Dica: se a leitura estiver lenta, aproxime o crachá e evite reflexos.
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm" id="resultadoCard" style="display:none;">
+                <div class="card-body" id="resultadoBody"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script>
+let stream = null;
+let scanning = false;
+let lastValue = null;
+
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const placeholder = document.getElementById('placeholder');
+const btnStart = document.getElementById('btnStart');
+const btnStop = document.getElementById('btnStop');
+const resultadoCard = document.getElementById('resultadoCard');
+const resultadoBody = document.getElementById('resultadoBody');
+
+async function startCamera() {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        video.srcObject = stream;
+        await video.play();
+        video.style.display = 'block';
+        placeholder.style.display = 'none';
+        btnStart.style.display = 'none';
+        btnStop.style.display = 'inline-block';
+        scanning = true;
+        lastValue = null;
+        requestAnimationFrame(scanLoop);
+    } catch (err) {
+        mostrarModal('Erro', 'Não foi possível acessar a câmera. Verifique as permissões do navegador.', 'danger');
+    }
+}
+
+function stopCamera() {
+    scanning = false;
+    if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+    }
+    video.srcObject = null;
+    video.style.display = 'none';
+    placeholder.style.display = 'flex';
+    btnStart.style.display = 'inline-block';
+    btnStop.style.display = 'none';
+}
+
+function scanLoop() {
+    if (!scanning) return;
+    if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(imageData.data, imageData.width, imageData.height);
+        if (code && code.data && code.data !== lastValue) {
+            lastValue = code.data;
+            stopCamera();
+            consultar(code.data);
+            return;
+        }
+    }
+    requestAnimationFrame(scanLoop);
+}
+
+function formatMoney(v) {
+    try {
+        return `R$ ${Number(v).toFixed(2).replace('.', ',').replace(/\\B(?=(\\d{3})+(?!\\d))/g, '.')}`;
+    } catch {
+        return '—';
+    }
+}
+
+async function consultar(qrCodeId) {
+    resultadoCard.style.display = 'block';
+    resultadoBody.innerHTML = `
+        <div class="text-center py-4">
+            <div class="spinner-border text-primary" role="status"></div>
+            <div class="text-muted mt-2">Consultando…</div>
+        </div>
+    `;
+
+    try {
+        const res = await fetch(\`/api/public/qr-code/\${encodeURIComponent(qrCodeId)}/consultar\`);
+        const data = await res.json();
+        if (!res.ok || data.erro) {
+            resultadoBody.innerHTML = \`<div class="alert alert-danger border-0 mb-0"><strong>Erro:</strong> \${data.erro || 'Falha na consulta'}</div>\`;
+            return;
+        }
+
+        const cliente = data.cliente || null;
+        const vendas = Array.isArray(data.vendas) ? data.vendas : [];
+        const creditos = Array.isArray(data.creditos) ? data.creditos : [];
+
+        const header = `
+            <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                <div>
+                    <h3 class="fw-bold mb-1">
+                        <i class="bi bi-person-badge text-primary me-2"></i>
+                        ${cliente ? cliente.nome : 'Crachá não vinculado'}
+                    </h3>
+                    <div class="text-muted">
+                        ID: <code>${data.qr_code_id}</code>
+                        ${data.data_geracao ? ` · gerado em ${data.data_geracao}` : ''}
+                    </div>
+                </div>
+                <div class="text-end">
+                    <div class="text-muted small">Saldo</div>
+                    <div class="fs-3 fw-bold text-success">${cliente ? formatMoney(cliente.saldo) : '—'}</div>
+                </div>
+            </div>
+        `;
+
+        const blocos = [];
+
+        if (!cliente) {
+            blocos.push(`<div class="alert alert-info border-0 mt-3 mb-0">Este crachá ainda não está vinculado a um participante.</div>`);
+        }
+
+        if (creditos.length) {
+            const items = creditos.slice(0, 10).map(c => `
+                <tr>
+                    <td><small class="text-muted">${c.data_hora || '—'}</small></td>
+                    <td class="text-end text-success fw-semibold">+ ${formatMoney(c.valor)}</td>
+                </tr>
+            `).join('');
+            blocos.push(`
+                <div class="mt-4">
+                    <h5 class="fw-bold mb-2"><i class="bi bi-plus-circle text-success me-2"></i> Recargas</h5>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <tbody>${items}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `);
+        }
+
+        if (vendas.length) {
+            const items = vendas.slice(0, 10).map(v => `
+                <tr>
+                    <td>
+                        <div class="fw-semibold">${v.produto || '—'}</div>
+                        <small class="text-muted">${v.barraca || '—'} · ${v.data_hora || '—'} · ${v.quantidade || 1}x</small>
+                    </td>
+                    <td class="text-end text-danger fw-semibold">- ${formatMoney(v.valor)}</td>
+                </tr>
+            `).join('');
+            blocos.push(`
+                <div class="mt-4">
+                    <h5 class="fw-bold mb-2"><i class="bi bi-cart-check text-danger me-2"></i> Compras</h5>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <tbody>${items}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `);
+        }
+
+        if (cliente && !creditos.length && !vendas.length) {
+            blocos.push(`<div class="alert alert-light border-0 mt-3 mb-0">Nenhuma transação registrada ainda.</div>`);
+        }
+
+        resultadoBody.innerHTML = header + blocos.join('');
+        resultadoCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (err) {
+        resultadoBody.innerHTML = `<div class="alert alert-danger border-0 mb-0"><strong>Erro:</strong> Falha ao consultar.</div>`;
+    }
+}
+
+btnStart.addEventListener('click', startCamera);
+btnStop.addEventListener('click', stopCamera);
+</script>
+{% endblock %}
+

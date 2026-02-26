@@ -1,0 +1,445 @@
+{% extends "base.html" %}
+
+{% block title %}Crachás Pré-Gerados - Admin{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <h1 class="mb-0">
+                <i class="bi bi-person-badge text-primary"></i> Crachás pré-gerados
+            </h1>
+            <div class="d-flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-warning btn-lg" id="btnImprimirSelecionados" style="display: none;">
+                    <i class="bi bi-printer"></i> Imprimir selecionados (<span id="contadorSelecionados">0</span>)
+                </button>
+                {% if qr_disponiveis > 0 %}
+                <a
+                    href="{{ url_for('admin_imprimir_crachas_disponiveis', download=0) }}"
+                    class="btn btn-success btn-lg"
+                    target="_blank"
+                    rel="noopener"
+                >
+                    <i class="bi bi-filetype-pdf"></i> Imprimir disponíveis ({{ qr_disponiveis }})
+                </a>
+                {% endif %}
+                <button type="button" class="btn btn-outline-primary btn-lg" data-bs-toggle="modal" data-bs-target="#modalConsultarCracha">
+                    <i class="bi bi-search"></i> Consultar
+                </button>
+                <button type="button" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#modalGerarCrachas">
+                    <i class="bi bi-plus-circle"></i> Gerar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Estatísticas -->
+<div class="row mb-4 g-3">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-person-badge fs-1 text-primary mb-3"></i>
+                <h3 class="mb-0">{{ total_qr }}</h3>
+                <p class="text-muted mb-0">Total</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-check-circle fs-1 text-success mb-3"></i>
+                <h3 class="mb-0">{{ qr_disponiveis }}</h3>
+                <p class="text-muted mb-0">Disponíveis</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-x-circle fs-1 text-secondary mb-3"></i>
+                <h3 class="mb-0">{{ qr_utilizados }}</h3>
+                <p class="text-muted mb-0">Vinculados</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <p class="text-muted small mb-0 fw-semibold">Lista</p>
+                    <span class="text-muted small" id="tabela-contador">{{ qr_codes|length }} item(ns)</span>
+                </div>
+                {% if qr_codes %}
+                <div class="mb-3">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control campo-busca" id="busca-itens" data-tabela="tabela-itens" placeholder="Buscar por ID...">
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0 relatorio-tabela" id="tabela-itens">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;"><input type="checkbox" id="selecionarTodos" title="Selecionar todos"></th>
+                                <th>ID</th>
+                                <th>Status</th>
+                                <th>Cliente</th>
+                                <th>Estilo</th>
+                                <th>Gerado em</th>
+                                <th class="text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for qr in qr_codes %}
+                            <tr>
+                                <td><input type="checkbox" class="checkbox-item" value="{{ qr.qr_code_id }}"></td>
+                                <td><code class="text-muted">{{ qr.qr_code_id[:8]|upper }}...</code></td>
+                                <td>{{ 'Vinculado' if qr.ativo else 'Disponível' }}</td>
+                                <td>{{ qr.cliente.nome if qr.cliente else '—' }}</td>
+                                <td>
+                                    {% if (qr.tipo or '')|lower == 'vip' or (qr.tipo or '')|lower == 'black' %}VIP
+                                    {% elif (qr.tipo or '')|lower == 'funcionario' %}Funcionário
+                                    {% else %}Normal{% endif %}
+                                </td>
+                                <td>
+                                    <small>{{ qr.data_geracao.strftime('%d/%m/%Y %H:%M') }}</small>
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group" role="group">
+                                        <button type="button" class="btn btn-sm btn-outline-success btn-consultar" data-id="{{ qr.qr_code_id }}" title="Consultar">
+                                            <i class="bi bi-search"></i>
+                                        </button>
+                                        <a href="{{ url_for('admin_imprimir_cracha', qr_code_id=qr.qr_code_id, download=0) }}" class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" title="Imprimir">
+                                            <i class="bi bi-printer"></i>
+                                        </a>
+                                        {% if qr.ativo and qr.cliente %}
+                                        <button type="button" class="btn btn-sm btn-outline-danger btn-desvincular" data-id="{{ qr.qr_code_id }}" data-cliente="{{ qr.cliente.nome }}" title="Desvincular">
+                                            <i class="bi bi-link-45deg"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-info btn-transferir" data-id="{{ qr.qr_code_id }}" data-cliente="{{ qr.cliente.nome }}" title="Transferir">
+                                            <i class="bi bi-arrow-left-right"></i>
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-person-badge fs-1 text-muted"></i>
+                    <p class="text-muted mt-3">Nenhum crachá pré-gerado ainda.</p>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalGerarCrachas">
+                        <i class="bi bi-plus-circle"></i> Gerar agora
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: consultar -->
+<div class="modal fade" id="modalConsultarCracha" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-search me-2"></i> Consultar
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label fw-semibold">ID</label>
+                <input type="text" class="form-control" id="inputConsultarId" placeholder="Cole o ID completo">
+                <small class="text-muted d-block mt-2">Consulta detalhes e transações vinculadas ao ID.</small>
+                <div class="mt-3" id="consultaResultado" style="display:none;"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" class="btn btn-primary" id="btnConsultarAgora">
+                    <i class="bi bi-search me-2"></i> Consultar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: transferir -->
+<div class="modal fade" id="modalTransferir" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-arrow-left-right me-2"></i> Transferir vínculo</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info border-0" id="transferirInfo"></div>
+                <label class="form-label fw-semibold">Novo ID (destino)</label>
+                <input type="text" class="form-control" id="inputTransferirDestino" placeholder="Cole o ID completo">
+                <small class="text-muted d-block mt-2">O destino precisa estar disponível.</small>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnConfirmarTransferencia">Transferir</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: gerar -->
+<div class="modal fade" id="modalGerarCrachas" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i> Gerar crachás pré-gerados</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formGerar">
+                    <div class="row g-3">
+                        <div class="col-4">
+                            <label class="form-label fw-semibold">Cliente</label>
+                            <input type="number" min="0" class="form-control" name="quantidade_normal" value="0">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label fw-semibold">VIP</label>
+                            <input type="number" min="0" class="form-control" name="quantidade_black" value="0">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label fw-semibold">Funcionário</label>
+                            <input type="number" min="0" class="form-control" name="quantidade_funcionario" value="0">
+                        </div>
+                    </div>
+                    <small class="text-muted d-block mt-3">
+                        Dica: gere em lotes (50/100/200) para imprimir antes do evento.
+                    </small>
+                </form>
+                <div class="alert alert-danger mt-3 d-none" id="gerarErro"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnGerarAgora">
+                    <i class="bi bi-check-circle me-2"></i> Gerar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function getSelectedIds() {
+    return Array.from(document.querySelectorAll('.checkbox-item:checked')).map(el => el.value);
+}
+
+function setPrintButtonState() {
+    const ids = getSelectedIds();
+    const btn = document.getElementById('btnImprimirSelecionados');
+    const contador = document.getElementById('contadorSelecionados');
+    if (!btn || !contador) return;
+    contador.textContent = String(ids.length);
+    btn.style.display = ids.length ? 'inline-block' : 'none';
+}
+
+document.addEventListener('change', (e) => {
+    if (e.target && (e.target.id === 'selecionarTodos')) {
+        const checked = e.target.checked;
+        document.querySelectorAll('.checkbox-item').forEach(cb => cb.checked = checked);
+        setPrintButtonState();
+    }
+    if (e.target && e.target.classList && e.target.classList.contains('checkbox-item')) {
+        setPrintButtonState();
+    }
+});
+
+document.getElementById('btnImprimirSelecionados')?.addEventListener('click', () => {
+    const ids = getSelectedIds();
+    if (!ids.length) return;
+    const url = new URL("{{ url_for('admin_imprimir_crachas_selecionados') }}", window.location.origin);
+    url.searchParams.set('ids', ids.join(','));
+    url.searchParams.set('download', '0');
+    window.open(url.toString(), '_blank', 'noopener');
+});
+
+async function consultarPorId(qrCodeId) {
+    const container = document.getElementById('consultaResultado');
+    if (!container) return;
+    container.style.display = 'block';
+    container.innerHTML = `
+        <div class="text-center py-4">
+            <div class="spinner-border text-primary" role="status"></div>
+            <div class="text-muted mt-2">Carregando...</div>
+        </div>
+    `;
+    try {
+        const res = await fetch(`/api/qr-code/${encodeURIComponent(qrCodeId)}/consultar`);
+        const data = await res.json();
+        if (!res.ok || data.erro) {
+            container.innerHTML = `<div class="alert alert-danger border-0 mb-0"><strong>Erro:</strong> ${data.erro || 'Falha na consulta'}</div>`;
+            return;
+        }
+        const cliente = data.cliente ? `${data.cliente.nome} (saldo: R$ ${Number(data.cliente.saldo).toFixed(2).replace('.', ',')})` : '—';
+        const qrImgUrl = `/api/qr-code/${encodeURIComponent(data.qr_code_id)}/imagem`;
+        const qrDownloadUrl = `${qrImgUrl}?download=1`;
+        container.innerHTML = `
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-12"><strong>ID:</strong> <code>${data.qr_code_id}</code></div>
+                        <div class="col-6"><strong>Status:</strong> ${data.ativo ? 'Vinculado' : 'Disponível'}</div>
+                        <div class="col-6"><strong>Tipo:</strong> ${data.tipo || '—'}</div>
+                        <div class="col-12"><strong>Cliente:</strong> ${cliente}</div>
+                        <div class="col-12 border-top pt-3 mt-2">
+                            <strong class="d-block mb-2"><i class="bi bi-qr-code me-1"></i> QR Code</strong>
+                            <div class="d-flex align-items-center flex-wrap gap-3">
+                                <img src="${qrImgUrl}" alt="QR Code" class="img-thumbnail" style="max-width: 140px; height: auto;">
+                                <a href="${qrDownloadUrl}" download class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-download me-1"></i> Baixar imagem do QR code
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    } catch (err) {
+        container.innerHTML = `<div class="alert alert-danger border-0 mb-0"><strong>Erro:</strong> Falha ao consultar.</div>`;
+    }
+}
+
+document.getElementById('btnConsultarAgora')?.addEventListener('click', () => {
+    const id = document.getElementById('inputConsultarId')?.value?.trim();
+    if (!id) return;
+    consultarPorId(id);
+});
+
+document.addEventListener('click', async (e) => {
+    const consultarBtn = e.target.closest?.('.btn-consultar');
+    if (consultarBtn) {
+        const id = consultarBtn.dataset.id;
+        const modalEl = document.getElementById('modalConsultarCracha');
+        const input = document.getElementById('inputConsultarId');
+        if (input) input.value = id;
+        const modal = new bootstrap.Modal(modalEl);
+        modal.show();
+        consultarPorId(id);
+        return;
+    }
+
+    const desvBtn = e.target.closest?.('.btn-desvincular');
+    if (desvBtn) {
+        const id = desvBtn.dataset.id;
+        const nome = desvBtn.dataset.cliente;
+        const ok = await confirmarAcao('Desvincular', `Deseja desvincular o vínculo do cliente <strong>${nome}</strong>?`);
+        if (!ok) return;
+        const res = await fetch(`/admin/qr-code/${encodeURIComponent(id)}/desvincular`, { method: 'POST' });
+        const data = await res.json();
+        if (res.ok && data.sucesso) location.reload();
+        else mostrarModal('Erro', data.erro || 'Falha ao desvincular', 'danger');
+        return;
+    }
+
+    const trBtn = e.target.closest?.('.btn-transferir');
+    if (trBtn) {
+        const origem = trBtn.dataset.id;
+        const nome = trBtn.dataset.cliente;
+        document.getElementById('transferirInfo').innerHTML = `<strong>${nome}</strong> · origem: <code>${origem}</code>`;
+        document.getElementById('btnConfirmarTransferencia').dataset.origem = origem;
+        document.getElementById('inputTransferirDestino').value = '';
+        new bootstrap.Modal(document.getElementById('modalTransferir')).show();
+        return;
+    }
+});
+
+document.getElementById('btnConfirmarTransferencia')?.addEventListener('click', async (e) => {
+    const origem = e.currentTarget.dataset.origem;
+    const destino = document.getElementById('inputTransferirDestino')?.value?.trim();
+    if (!origem || !destino) {
+        mostrarModal('Atenção', 'Informe o ID de destino.', 'warning');
+        return;
+    }
+    try {
+        const res = await fetch(`/admin/qr-code/${encodeURIComponent(origem)}/transferir`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ novo_qr_code_id: destino })
+        });
+        const data = await res.json();
+        if (res.ok && data.sucesso) location.reload();
+        else mostrarModal('Erro', data.erro || 'Falha ao transferir', 'danger');
+    } catch (err) {
+        mostrarModal('Erro', 'Falha ao comunicar com o servidor.', 'danger');
+    }
+});
+
+function initBtnGerar() {
+    const btn = document.getElementById('btnGerarAgora');
+    const form = document.getElementById('formGerar');
+    const erro = document.getElementById('gerarErro');
+    if (!btn || !form || !erro) return;
+
+    btn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        erro.classList.add('d-none');
+
+        const qtdCliente = parseInt(form.querySelector('[name="quantidade_normal"]')?.value || 0, 10) || 0;
+        const qtdVip = parseInt(form.querySelector('[name="quantidade_black"]')?.value || 0, 10) || 0;
+        const qtdFunc = parseInt(form.querySelector('[name="quantidade_funcionario"]')?.value || 0, 10) || 0;
+        const total = qtdCliente + qtdVip + qtdFunc;
+
+        if (total < 1) {
+            erro.textContent = 'Você deve gerar pelo menos 1 crachá pré-gerado. Informe a quantidade em um dos tipos.';
+            erro.classList.remove('d-none');
+            erro.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            return;
+        }
+
+        const fd = new FormData(form);
+        const labelOriginal = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span> Gerando...';
+
+        try {
+            const res = await fetch("{{ url_for('admin_gerar_qr_codes') }}", { method: 'POST', body: fd });
+            let data = {};
+            try {
+                data = await res.json();
+            } catch (_) {
+                erro.textContent = 'Resposta inválida do servidor. Tente novamente.';
+                erro.classList.remove('d-none');
+                erro.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                return;
+            }
+            if (!res.ok || data.erro) {
+                erro.textContent = data.erro || 'Falha ao gerar.';
+                erro.classList.remove('d-none');
+                erro.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                return;
+            }
+            if (typeof mostrarModal === 'function') {
+                mostrarModal('Sucesso', data.mensagem || total + ' crachá(s) gerado(s) com sucesso!', 'success');
+            }
+            location.reload();
+        } catch (err) {
+            erro.textContent = 'Falha ao comunicar com o servidor. Verifique sua conexão.';
+            erro.classList.remove('d-none');
+            erro.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = labelOriginal;
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', initBtnGerar);
+
+setPrintButtonState();
+</script>
+{% endblock %}
+

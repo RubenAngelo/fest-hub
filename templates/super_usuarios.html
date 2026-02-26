@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Usuários da Plataforma - FestHub{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <h1 class="mb-0">
+                <i class="bi bi-people text-primary"></i> Usuários da Plataforma
+            </h1>
+            <a href="{{ url_for('super_eventos') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Voltar ao Painel
+            </a>
+        </div>
+        <p class="text-muted mb-0 mt-2">Lista de todos os usuários. Use "Entrar como" para ver a tela como esse usuário.</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <p class="text-muted small mb-0 fw-semibold">Lista de Usuários</p>
+                    <span class="text-muted small">{{ usuarios|length }} usuário(s)</span>
+                </div>
+                {% if usuarios %}
+                <div class="mb-3">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control" id="busca-super-usuarios" placeholder="Buscar por nome, email, tipo ou evento...">
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0 relatorio-tabela" id="tabela-super-usuarios">
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th>Email</th>
+                                <th>Tipo</th>
+                                <th>Evento</th>
+                                <th>Status</th>
+                                <th class="text-center" style="width: 100px;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for usuario in usuarios %}
+                            <tr>
+                                <td>{{ usuario.nome }}</td>
+                                <td class="text-muted">{{ usuario.email }}</td>
+                                <td>
+                                    {% if usuario.tipo == 'admin' %}Admin
+                                    {% elif usuario.tipo == 'caixa' %}Caixa
+                                    {% elif usuario.tipo == 'barraca' %}Barraca
+                                    {% elif usuario.tipo == 'financeiro' %}Financeiro
+                                    {% elif usuario.tipo == 'organizador' %}Organizador
+                                    {% else %}{{ usuario.tipo }}{% endif %}
+                                </td>
+                                <td class="text-muted">{{ usuario._evento_nome }}</td>
+                                <td>{{ 'Ativo' if usuario.ativo else 'Inativo' }}</td>
+                                <td class="text-center">
+                                    {% if usuario.id != current_user.id %}
+                                    <a href="{{ url_for('super_incorporar_usuario', usuario_id=usuario.id) }}"
+                                       class="btn btn-outline-primary btn-sm" title="Entrar como este usuário">
+                                        <i class="bi bi-person-gear me-1"></i> Entrar como
+                                    </a>
+                                    {% else %}
+                                    <span class="text-muted small">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">Nenhum usuário encontrado.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    var input = document.getElementById('busca-super-usuarios');
+    var table = document.getElementById('tabela-super-usuarios');
+    if (!input || !table) return;
+    var rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+    input.addEventListener('input', function() {
+        var q = (this.value || '').toLowerCase();
+        for (var i = 0; i < rows.length; i++) {
+            var text = (rows[i].textContent || '').toLowerCase();
+            rows[i].style.display = text.indexOf(q) === -1 ? 'none' : '';
+        }
+    });
+})();
+</script>
+{% endblock %}

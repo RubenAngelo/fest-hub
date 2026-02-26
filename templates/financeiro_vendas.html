@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Vendas - MyEventHub{% endblock %}
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="mb-2">
+            <i class="bi bi-cart-check text-primary"></i> Vendas das Barracas
+        </h1>
+        <p class="text-muted mb-0">Visão somente leitura das vendas realizadas por barraca</p>
+    </div>
+</div>
+<div class="row g-4 mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm relatorio-card overflow-visible">
+            <div class="card-body p-3">
+                <p class="text-muted small mb-2 fw-semibold">Total por barraca</p>
+                {% if vendas_por_barraca %}
+                <!-- Desktop: tabela -->
+                <div class="table-responsive d-none d-md-block">
+                    <table class="table table-sm table-hover mb-0 relatorio-tabela">
+                        <thead>
+                            <tr>
+                                <th>Barraca</th>
+                                <th class="text-end">Total vendido</th>
+                                <th class="text-center">Quantidade de vendas</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for nome, total, qtd in vendas_por_barraca %}
+                            <tr>
+                                <td><strong>{{ nome }}</strong></td>
+                                <td class="text-end fw-bold text-success">R$ {{ "%.2f"|format(total) }}</td>
+                                <td class="text-center">{{ qtd }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Mobile: cards -->
+                <div class="d-md-none">
+                    {% for nome, total, qtd in vendas_por_barraca %}
+                    <div class="card mb-3 border-primary border-start border-4">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong><i class="bi bi-shop text-primary me-2"></i>{{ nome }}</strong>
+                                <span class="badge bg-primary">{{ qtd }} vendas</span>
+                            </div>
+                            <p class="mb-0 mt-2 fw-bold text-success fs-5">R$ {{ "%.2f"|format(total) }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">Nenhuma venda registrada.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+<div class="card border-0 shadow-sm relatorio-card overflow-visible">
+    <div class="card-body p-3">
+        <p class="text-muted small mb-2 fw-semibold">Últimas 100 vendas</p>
+        {% if vendas_recentes %}
+        <!-- Desktop: tabela -->
+        <div class="table-responsive d-none d-md-block">
+            <table class="table table-sm table-hover mb-0 relatorio-tabela">
+                <thead>
+                    <tr>
+                        <th>Data/Hora</th>
+                        <th>Cliente</th>
+                        <th>Barraca</th>
+                        <th>Produto</th>
+                        <th class="text-end">Qtd</th>
+                        <th class="text-end">Valor</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in vendas_recentes %}
+                    <tr>
+                        <td>{{ v.data_hora.strftime('%d/%m/%Y %H:%M') }}</td>
+                        <td>{{ v.cliente.nome if v.cliente else '—' }}</td>
+                        <td>{{ v.barraca.nome if v.barraca else '—' }}</td>
+                        <td>{{ v.produto.nome if v.produto else '—' }}</td>
+                        <td class="text-end">{{ v.quantidade }}</td>
+                        <td class="text-end fw-bold">R$ {{ "%.2f"|format(v.valor) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <!-- Mobile: cards -->
+        <div class="d-md-none">
+            {% for v in vendas_recentes %}
+            <div class="card mb-3 border-start border-4 border-primary">
+                <div class="card-body py-3">
+                    <div class="d-flex justify-content-between align-items-start mb-1">
+                        <strong class="small">{{ v.produto.nome if v.produto else '—' }}</strong>
+                        <span class="badge bg-primary">R$ {{ "%.2f"|format(v.valor) }}</span>
+                    </div>
+                    <div class="small text-muted">
+                        {{ v.cliente.nome if v.cliente else '—' }} · {{ v.barraca.nome if v.barraca else '—' }}
+                    </div>
+                    <div class="small mt-1">{{ v.data_hora.strftime('%d/%m/%Y %H:%M') }} · {{ v.quantidade }} un.</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">Nenhuma venda registrada.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

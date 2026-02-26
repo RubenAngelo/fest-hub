@@ -1,0 +1,1076 @@
+{% extends "base.html" %}
+
+{% block title %}Clientes - Caixa{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1>
+            <i class="bi bi-people text-primary"></i> Clientes
+        </h1>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{{ url_for('caixa_novo_cliente') }}" class="btn btn-primary btn-lg">
+                <i class="bi bi-person-plus"></i> Novo Cliente
+            </a>
+            <button type="button" class="btn btn-success btn-lg" data-bs-toggle="modal" data-bs-target="#modalRecargaCredito">
+                <i class="bi bi-wallet2"></i> Recarga de Crédito
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <p class="text-muted small mb-0 fw-semibold">Lista de Clientes</p>
+                    <span class="text-muted small" id="tabela-clientes-contador">{{ clientes|length }} cliente(s)</span>
+                </div>
+                {% if clientes %}
+                    <div class="mb-3">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="text" class="form-control campo-busca" 
+                                   id="busca-clientes" 
+                                   data-tabela="tabela-clientes"
+                                   placeholder="Buscar por nome...">
+                        </div>
+                    </div>
+                    <div class="table-responsive has-mobile-cards">
+                        <table class="table table-sm table-hover mb-0 relatorio-tabela" id="tabela-clientes">
+                            <thead>
+                                <tr>
+                                    <th>Nome</th>
+                                    <th class="text-end">Saldo</th>
+                                    <th class="text-center" style="width: 200px;">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for cliente in clientes %}
+                                <tr>
+                                    <td>{{ cliente.nome }}</td>
+                                    <td class="text-end">R$ {{ "%.2f"|format(cliente.saldo) }}</td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button type="button" class="btn btn-outline-success adicionar-credito-cliente" 
+                                                    data-cliente-id="{{ cliente.id }}"
+                                                    data-cliente-qr="{{ cliente.qr_code_id }}"
+                                                    data-cliente-nome="{{ cliente.nome }}"
+                                                    data-cliente-saldo="{{ cliente.saldo }}" title="Crédito">
+                                                <i class="bi bi-plus-circle"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-danger retirar-credito-cliente" 
+                                                    data-cliente-id="{{ cliente.id }}"
+                                                    data-cliente-qr="{{ cliente.qr_code_id }}"
+                                                    data-cliente-nome="{{ cliente.nome }}"
+                                                    data-cliente-saldo="{{ cliente.saldo }}" title="Retirar">
+                                                <i class="bi bi-dash-circle"></i>
+                                            </button>
+                                            <a href="{{ url_for('caixa_cracha', cliente_id=cliente.id) }}" class="btn btn-outline-primary" title="Crachá">
+                                                <i class="bi bi-person-badge"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        <div class="table-card-view" id="clientesCardView">
+                            {% for cliente in clientes %}
+                            <div class="table-card">
+                                <div class="table-card-header">
+                                    <h6 class="table-card-title">{{ cliente.nome }}</h6>
+                                    <span class="text-muted small">R$ {{ "%.2f"|format(cliente.saldo) }}</span>
+                                </div>
+                                <div class="table-card-actions">
+                                    <button type="button" class="btn btn-sm btn-outline-success adicionar-credito-cliente" 
+                                            data-cliente-id="{{ cliente.id }}"
+                                            data-cliente-qr="{{ cliente.qr_code_id }}"
+                                            data-cliente-nome="{{ cliente.nome }}"
+                                            data-cliente-saldo="{{ cliente.saldo }}">
+                                        <i class="bi bi-plus-circle"></i> Crédito
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger retirar-credito-cliente" 
+                                            data-cliente-id="{{ cliente.id }}"
+                                            data-cliente-qr="{{ cliente.qr_code_id }}"
+                                            data-cliente-nome="{{ cliente.nome }}"
+                                            data-cliente-saldo="{{ cliente.saldo }}">
+                                        <i class="bi bi-dash-circle"></i> Retirar
+                                    </button>
+                                    <a href="{{ url_for('caixa_cracha', cliente_id=cliente.id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-person-badge"></i> Crachá
+                                    </a>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-people fs-1 text-muted"></i>
+                        <p class="text-muted mt-3">Nenhum cliente cadastrado ainda.</p>
+                        <a href="{{ url_for('caixa_novo_cliente') }}" class="btn btn-primary">
+                            <i class="bi bi-person-plus"></i> Cadastrar Primeiro Cliente
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Recarga de Crédito - Escanear QR code -->
+<div class="modal fade" id="modalRecargaCredito" tabindex="-1" aria-labelledby="modalRecargaCreditoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="modalRecargaCreditoLabel">
+                    <i class="bi bi-wallet2 me-2"></i> Recarga de Crédito
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <div id="scanRecargaContainer">
+                    <div class="text-center mb-4">
+                        <i class="bi bi-qr-code-scan" style="font-size: 3rem; color: #198754;"></i>
+                        <h5 class="mt-3">Escaneie o QR code do crachá</h5>
+                        <p class="text-muted">Posicione o QR code do crachá na frente da câmera</p>
+                    </div>
+                    
+                    <div id="scanRecargaArea" style="display: none;">
+                        <div class="position-relative mb-3" style="max-width: 100%; margin: 0 auto;">
+                            <video id="videoRecarga" autoplay playsinline style="width: 100%; max-width: 500px; border-radius: 8px; display: none;"></video>
+                            <canvas id="canvasRecarga" style="display: none;"></canvas>
+                            <div id="scanRecargaStatus" class="text-center p-4 bg-light rounded">
+                                <i class="bi bi-camera-video" style="font-size: 2rem; color: #198754;"></i>
+                                <p class="mt-2">Aguardando acesso à câmera...</p>
+                            </div>
+                        </div>
+                        <div class="text-center">
+                            <button type="button" class="btn btn-danger" id="btnPararCameraRecarga" style="display: none;">
+                                <i class="bi bi-stop-circle"></i> Parar Câmera
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center">
+                        <button type="button" class="btn btn-success btn-lg" id="btnIniciarScanRecarga">
+                            <i class="bi bi-camera-video me-2"></i> Iniciar Escaneamento
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="infoRecargaContainer" style="display: none;">
+                    <!-- Informações do crachá serão inseridas aqui via JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Adicionar Crédito -->
+<div class="modal fade" id="modalAdicionarCreditoRecarga" tabindex="-1" aria-labelledby="modalAdicionarCreditoRecargaLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="modalAdicionarCreditoRecargaLabel">
+                    <i class="bi bi-plus-circle me-2"></i> Adicionar Crédito
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <form id="formAdicionarCreditoRecarga">
+                <div class="modal-body">
+                    <div id="infoClienteRecarga" class="mb-4">
+                        <!-- Informações do cliente serão inseridas aqui -->
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="valorRecarga" class="form-label fw-semibold">
+                            <i class="bi bi-currency-dollar me-2"></i> Valor da Recarga
+                        </label>
+                        <input type="text" class="form-control form-control-lg" id="valorRecarga" name="valor" 
+                               placeholder="0,00" required>
+                        <small class="text-muted">Digite o valor a ser adicionado ao saldo do cliente</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check-circle me-2"></i> Adicionar Crédito
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Sucesso para Crédito -->
+<div class="modal fade" id="modalSucessoCredito" tabindex="-1" aria-labelledby="modalSucessoCreditoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+            <div class="modal-body text-center p-5">
+                <div class="mb-4">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success bg-opacity-10" 
+                         style="width: 100px; height: 100px; animation: scaleIn 0.5s ease-out;">
+                        <i class="bi bi-check-circle-fill text-success" style="font-size: 4rem;"></i>
+                    </div>
+                </div>
+                <h4 class="fw-bold text-success mb-3" id="modalSucessoCreditoTitulo">Crédito Adicionado!</h4>
+                <p class="text-muted mb-4" id="modalSucessoCreditoMensagem"></p>
+                <div class="alert alert-light border-0 shadow-sm mb-4" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);">
+                    <div class="d-flex align-items-center justify-content-center">
+                        <i class="bi bi-wallet2 text-success me-2" style="font-size: 1.5rem;"></i>
+                        <div class="text-start">
+                            <small class="text-muted d-block mb-1">Novo Saldo</small>
+                            <strong class="text-success fs-4" id="modalSucessoCreditoSaldo">R$ 0,00</strong>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-success btn-lg px-5" data-bs-dismiss="modal" onclick="location.reload()">
+                    <i class="bi bi-check-circle me-2"></i> Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Retirar Crédito -->
+<div class="modal fade" id="modalRetirarCredito" tabindex="-1" aria-labelledby="modalRetirarCreditoLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="modalRetirarCreditoLabel">
+                    <i class="bi bi-dash-circle me-2"></i> Retirar Crédito
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <form id="formRetirarCredito">
+                <div class="modal-body">
+                    <div id="infoClienteRetirada" class="mb-4">
+                        <!-- Informações do cliente serão inseridas aqui -->
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="valorRetirada" class="form-label fw-semibold">
+                            <i class="bi bi-currency-dollar me-2"></i> Valor a Retirar
+                        </label>
+                        <input type="text" class="form-control form-control-lg" id="valorRetirada" name="valor" 
+                               placeholder="0,00" required>
+                        <small class="text-muted">Digite o valor a ser retirado do saldo do cliente</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-check-circle me-2"></i> Retirar Crédito
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<style>
+@keyframes scaleIn {
+    from {
+        transform: scale(0);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@keyframes fadeInUp {
+    from {
+        transform: translateY(20px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+#modalSucessoCredito .modal-content {
+    animation: fadeInUp 0.3s ease-out;
+}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Função para mostrar modal de sucesso de crédito
+    function mostrarModalSucessoCredito(mensagem, novoSaldo, tipo = 'adicionado') {
+        const modalEl = document.getElementById('modalSucessoCredito');
+        if (!modalEl) {
+            console.error('Modal de sucesso não encontrado!');
+            // Fallback: usar o modal padrão
+            mostrarModal('Sucesso', mensagem, 'success');
+            setTimeout(() => {
+                location.reload();
+            }, 1500);
+            return;
+        }
+        
+        const modal = new bootstrap.Modal(modalEl);
+        const tituloEl = document.getElementById('modalSucessoCreditoTitulo');
+        const mensagemEl = document.getElementById('modalSucessoCreditoMensagem');
+        const saldoEl = document.getElementById('modalSucessoCreditoSaldo');
+        
+        // Atualizar título baseado no tipo
+        if (tituloEl) {
+            tituloEl.textContent = tipo === 'retirado' ? 'Crédito Retirado!' : 'Crédito Adicionado!';
+        }
+        
+        if (mensagemEl) {
+            mensagemEl.textContent = mensagem;
+        }
+        
+        if (saldoEl && novoSaldo !== undefined) {
+            saldoEl.textContent = `R$ ${parseFloat(novoSaldo).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+        }
+        
+        // Remover listeners anteriores para evitar múltiplos reloads
+        const newModalEl = modalEl.cloneNode(true);
+        modalEl.parentNode.replaceChild(newModalEl, modalEl);
+        
+        // Adicionar listener para recarregar página após fechar
+        const updatedModalEl = document.getElementById('modalSucessoCredito');
+        updatedModalEl.addEventListener('hidden.bs.modal', function() {
+            location.reload();
+        }, { once: true });
+        
+        modal.show();
+    }
+    
+    // Expor função globalmente
+    window.mostrarModalSucessoCredito = mostrarModalSucessoCredito;
+    const modalRecarga = document.getElementById('modalRecargaCredito');
+    const modalAdicionarCredito = document.getElementById('modalAdicionarCreditoRecarga');
+    const scanContainer = document.getElementById('scanRecargaContainer');
+    const infoContainer = document.getElementById('infoRecargaContainer');
+    const scanArea = document.getElementById('scanRecargaArea');
+    const videoRecarga = document.getElementById('videoRecarga');
+    const canvasRecarga = document.getElementById('canvasRecarga');
+    const ctxRecarga = canvasRecarga.getContext('2d');
+    const btnIniciarScan = document.getElementById('btnIniciarScanRecarga');
+    const btnPararCamera = document.getElementById('btnPararCameraRecarga');
+    const scanStatus = document.getElementById('scanRecargaStatus');
+    const formAdicionarCredito = document.getElementById('formAdicionarCreditoRecarga');
+    
+    let streamRecarga = null;
+    let scanningRecarga = false;
+    let qrCodeEscaneadoRecarga = null;
+    let clienteRecarga = null;
+    
+    // Armazenar clienteRecarga globalmente para acesso em outras funções
+    window.clienteRecarga = null;
+    
+    // Limpar ao fechar modal de recarga (mas não quando abrir modal de adicionar crédito)
+    modalRecarga.addEventListener('hidden.bs.modal', function(e) {
+        // Só resetar se não estiver abrindo o modal de adicionar crédito
+        if (!document.getElementById('modalAdicionarCreditoRecarga').classList.contains('show')) {
+            pararCameraRecarga();
+            resetarRecarga();
+        }
+    });
+    
+    // Iniciar escaneamento
+    if (btnIniciarScan) {
+        btnIniciarScan.addEventListener('click', iniciarScanRecarga);
+    }
+    
+    // Parar câmera
+    if (btnPararCamera) {
+        btnPararCamera.addEventListener('click', pararCameraRecarga);
+    }
+    
+    // Formatar valor monetário
+    const valorInput = document.getElementById('valorRecarga');
+    if (valorInput) {
+        valorInput.addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value) {
+                value = (parseInt(value) / 100).toFixed(2);
+                value = value.replace('.', ',');
+                e.target.value = value;
+            }
+        });
+    }
+    
+    // Submeter formulário de adicionar crédito
+    if (formAdicionarCredito) {
+        formAdicionarCredito.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Tentar obter cliente de múltiplas fontes
+            let cliente = clienteRecarga || window.clienteRecarga;
+            
+            // Se não encontrou, tentar recuperar dos dados do modal
+            if (!cliente || !cliente.id) {
+                if (modalAdicionarCredito && modalAdicionarCredito.dataset.clienteId) {
+                    cliente = {
+                        id: parseInt(modalAdicionarCredito.dataset.clienteId),
+                        nome: modalAdicionarCredito.dataset.clienteNome,
+                        saldo: parseFloat(modalAdicionarCredito.dataset.clienteSaldo),
+                        qr_code_id: modalAdicionarCredito.dataset.clienteQrCode,
+                        estilo_cracha: modalAdicionarCredito.dataset.clienteEstiloCracha || 'normal'
+                    };
+                }
+            }
+            
+            if (!cliente || !cliente.id) {
+                mostrarModal('Erro', 'Cliente não encontrado. Por favor, escaneie o QR code novamente.', 'danger');
+                return;
+            }
+            
+            // Converter valor formatado (ex: "1.000,00") para numérico (ex: 1000.00)
+            const valorFormatado = document.getElementById('valorRecarga').value;
+            // Remover pontos (separadores de milhar) e substituir vírgula por ponto (separador decimal)
+            const valorStr = valorFormatado.replace(/\./g, '').replace(',', '.');
+            const valor = parseFloat(valorStr);
+            
+            if (isNaN(valor) || valor <= 0) {
+                mostrarModal('Erro', 'Digite um valor válido maior que zero', 'danger');
+                return;
+            }
+            
+            const btnSubmit = this.querySelector('button[type="submit"]');
+            const originalText = btnSubmit.innerHTML;
+            btnSubmit.disabled = true;
+            btnSubmit.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processando...';
+            
+            try {
+                const response = await fetch(`/api/cliente/${cliente.id}/adicionar-credito`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ valor: valor })
+                });
+                
+                const data = await response.json();
+                
+                if (data.sucesso) {
+                    // Fechar o modal de adicionar crédito
+                    const modalAdicionar = bootstrap.Modal.getInstance(document.getElementById('modalAdicionarCreditoRecarga'));
+                    if (modalAdicionar) {
+                        modalAdicionar.hide();
+                    }
+                    
+                    // Limpar o formulário
+                    document.getElementById('formAdicionarCreditoRecarga').reset();
+                    document.getElementById('infoClienteRecarga').innerHTML = '';
+                    
+                    // Mostrar modal de sucesso melhorado após um pequeno delay
+                    setTimeout(() => {
+                        if (typeof window.mostrarModalSucessoCredito === 'function') {
+                            window.mostrarModalSucessoCredito(data.mensagem, data.novo_saldo, 'adicionado');
+                        } else {
+                            // Fallback caso a função não esteja disponível
+                            mostrarModal('Sucesso', data.mensagem, 'success');
+                            setTimeout(() => {
+                                location.reload();
+                            }, 1500);
+                        }
+                    }, 300);
+                } else {
+                    mostrarModal('Erro', data.erro || 'Erro ao adicionar crédito', 'danger');
+                    btnSubmit.disabled = false;
+                    btnSubmit.innerHTML = originalText;
+                }
+            } catch (error) {
+                mostrarModal('Erro', 'Erro ao comunicar com o servidor', 'danger');
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = originalText;
+            }
+        });
+    }
+    
+    async function iniciarScanRecarga() {
+        if (!videoRecarga || !canvasRecarga) {
+            mostrarModal('Erro', 'Elementos de vídeo não encontrados', 'danger');
+            return;
+        }
+        
+        try {
+            scanArea.style.display = 'block';
+            btnIniciarScan.style.display = 'none';
+            
+            streamRecarga = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'environment' }
+            });
+            
+            videoRecarga.srcObject = streamRecarga;
+            await videoRecarga.play();
+            
+            videoRecarga.style.display = 'block';
+            scanStatus.style.display = 'none';
+            btnPararCamera.style.display = 'inline-block';
+            
+            scanningRecarga = true;
+            qrCodeEscaneadoRecarga = null;
+            
+            setTimeout(() => {
+                scanQRCodeRecarga();
+            }, 500);
+            
+        } catch (error) {
+            console.error('Erro ao acessar câmera:', error);
+            let mensagem = 'Não foi possível acessar a câmera. ';
+            if (error.name === 'NotAllowedError') {
+                mensagem += 'Permissão negada. Permita o acesso à câmera nas configurações do navegador.';
+            } else if (error.name === 'NotFoundError') {
+                mensagem += 'Nenhuma câmera encontrada.';
+            } else {
+                mensagem += 'Erro: ' + error.message;
+            }
+            mostrarModal('Erro', mensagem, 'danger');
+            scanArea.style.display = 'none';
+            btnIniciarScan.style.display = 'block';
+        }
+    }
+    
+    function pararCameraRecarga() {
+        scanningRecarga = false;
+        
+        if (streamRecarga) {
+            streamRecarga.getTracks().forEach(track => track.stop());
+            streamRecarga = null;
+        }
+        
+        if (videoRecarga) {
+            videoRecarga.srcObject = null;
+            videoRecarga.style.display = 'none';
+        }
+        
+        if (scanStatus) {
+            scanStatus.style.display = 'block';
+        }
+        
+        if (btnPararCamera) {
+            btnPararCamera.style.display = 'none';
+        }
+        
+        if (btnIniciarScan) {
+            btnIniciarScan.style.display = 'block';
+        }
+    }
+    
+    function scanQRCodeRecarga() {
+        if (!scanningRecarga || qrCodeEscaneadoRecarga) return;
+        
+        if (!videoRecarga || !canvasRecarga || !ctxRecarga) {
+            return;
+        }
+        
+        if (videoRecarga.readyState === videoRecarga.HAVE_ENOUGH_DATA) {
+            canvasRecarga.height = videoRecarga.videoHeight;
+            canvasRecarga.width = videoRecarga.videoWidth;
+            ctxRecarga.drawImage(videoRecarga, 0, 0, canvasRecarga.width, canvasRecarga.height);
+            
+            const imageData = ctxRecarga.getImageData(0, 0, canvasRecarga.width, canvasRecarga.height);
+            
+            if (typeof jsQR === 'undefined') {
+                console.error('Biblioteca jsQR não carregada!');
+                return;
+            }
+            
+            const code = jsQR(imageData.data, imageData.width, imageData.height);
+            
+            if (code && !qrCodeEscaneadoRecarga) {
+                console.log('QR Code detectado:', code.data);
+                qrCodeEscaneadoRecarga = code.data;
+                buscarClienteRecarga(code.data);
+                return;
+            }
+        }
+        
+        if (scanningRecarga && !qrCodeEscaneadoRecarga) {
+            requestAnimationFrame(scanQRCodeRecarga);
+        }
+    }
+    
+    async function buscarClienteRecarga(qrCodeId) {
+        if (qrCodeEscaneadoRecarga !== qrCodeId) return;
+        
+        try {
+            pararCameraRecarga();
+            
+            const response = await fetch(`/api/cliente/qr/${qrCodeId}/recarga`);
+            const data = await response.json();
+            
+            if (data.cliente) {
+                clienteRecarga = data.cliente;
+                window.clienteRecarga = data.cliente; // Armazenar globalmente também
+                
+                // Armazenar também no modal para garantir persistência
+                if (modalAdicionarCredito) {
+                    modalAdicionarCredito.dataset.clienteId = data.cliente.id;
+                    modalAdicionarCredito.dataset.clienteNome = data.cliente.nome;
+                    modalAdicionarCredito.dataset.clienteSaldo = data.cliente.saldo;
+                    modalAdicionarCredito.dataset.clienteQrCode = data.cliente.qr_code_id;
+                    modalAdicionarCredito.dataset.clienteEstiloCracha = data.cliente.estilo_cracha || 'normal';
+                }
+                
+                exibirInfoClienteRecarga(data.cliente);
+            } else {
+                mostrarModal('Atenção', 'QR Code não encontrado ou não está vinculado a um cliente', 'warning');
+                resetarRecarga();
+            }
+        } catch (error) {
+            console.error('Erro ao buscar cliente:', error);
+            mostrarModal('Erro', 'Erro ao buscar informações do crachá', 'danger');
+            resetarRecarga();
+        }
+    }
+    
+    function exibirInfoClienteRecarga(cliente) {
+        scanContainer.style.display = 'none';
+        infoContainer.style.display = 'block';
+        
+        const estiloCracha = cliente.estilo_cracha || 'normal';
+        const tipoClass = estiloCracha === 'black' ? 'bg-dark text-light' : 'bg-primary text-white';
+        const tipoTexto = estiloCracha === 'black' ? 'BLACK' : 'NORMAL';
+        
+        infoContainer.innerHTML = `
+            <div class="card ${tipoClass} mb-3">
+                <div class="card-body">
+                    <h5 class="card-title" style="${estiloCracha === 'black' ? 'color: #f5f5f5 !important; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);' : ''}">
+                        <i class="bi bi-person-circle me-2" style="${estiloCracha === 'black' ? 'color: #f5f5f5 !important; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8));' : ''}"></i> ${cliente.nome}
+                    </h5>
+                    <div class="row mt-3">
+                        <div class="col-6">
+                            <p class="mb-1" style="${estiloCracha === 'black' ? 'color: #d0d0d0 !important;' : ''}"><strong>Saldo Atual:</strong></p>
+                            <h4 class="mb-0" style="${estiloCracha === 'black' ? 'color: #f5f5f5 !important; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);' : ''}">R$ ${parseFloat(cliente.saldo).toFixed(2).replace('.', ',')}</h4>
+                        </div>
+                        <div class="col-6 text-end">
+                            <p class="mb-1" style="${estiloCracha === 'black' ? 'color: #d0d0d0 !important;' : ''}"><strong>Estilo:</strong></p>
+                            <span class="badge ${estiloCracha === 'black' ? 'bg-secondary text-light' : 'bg-light text-dark'}">${tipoTexto}</span>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <p class="mb-1" style="${estiloCracha === 'black' ? 'color: #d0d0d0 !important;' : ''}"><strong>QR code:</strong></p>
+                        <code class="small" style="color: ${estiloCracha === 'black' ? '#e0e0e0' : 'inherit'}; ${estiloCracha === 'black' ? 'background-color: rgba(255, 255, 255, 0.1); padding: 0.25rem 0.5rem; border-radius: 4px;' : ''}">${cliente.qr_code_id}</code>
+                    </div>
+                </div>
+            </div>
+            <div class="text-center">
+                <button type="button" class="btn btn-success btn-lg" data-bs-toggle="modal" data-bs-target="#modalAdicionarCreditoRecarga" onclick="preencherInfoClienteRecarga()">
+                    <i class="bi bi-plus-circle me-2"></i> Adicionar Crédito
+                </button>
+                <button type="button" class="btn btn-outline-secondary" onclick="resetarRecarga()">
+                    <i class="bi bi-arrow-left me-2"></i> Escanear Outro
+                </button>
+            </div>
+        `;
+    }
+    
+    function preencherInfoClienteRecarga() {
+        // Tentar obter cliente de múltiplas fontes
+        let cliente = clienteRecarga || window.clienteRecarga;
+        
+        // Se não encontrou, tentar recuperar dos dados do modal
+        if (!cliente || !cliente.id) {
+            if (modalAdicionarCredito && modalAdicionarCredito.dataset.clienteId) {
+                cliente = {
+                    id: parseInt(modalAdicionarCredito.dataset.clienteId),
+                    nome: modalAdicionarCredito.dataset.clienteNome,
+                    saldo: parseFloat(modalAdicionarCredito.dataset.clienteSaldo),
+                    qr_code_id: modalAdicionarCredito.dataset.clienteQrCode,
+                    estilo_cracha: modalAdicionarCredito.dataset.clienteEstiloCracha || 'normal'
+                };
+                // Atualizar variáveis também
+                clienteRecarga = cliente;
+                window.clienteRecarga = cliente;
+            }
+        }
+        
+        if (!cliente || !cliente.id) {
+            mostrarModal('Erro', 'Cliente não encontrado. Por favor, escaneie o QR code novamente.', 'danger');
+            return;
+        }
+        
+        const infoCliente = document.getElementById('infoClienteRecarga');
+        if (!infoCliente) return;
+        
+        const estiloCracha = cliente.estilo_cracha || 'normal';
+        const tipoClass = estiloCracha === 'black' ? 'bg-dark text-light' : 'bg-primary text-white';
+        const tipoTexto = estiloCracha === 'black' ? 'BLACK' : 'NORMAL';
+        
+        infoCliente.innerHTML = `
+            <div class="card ${tipoClass}">
+                <div class="card-body">
+                    <h6 class="card-title mb-2" style="${estiloCracha === 'black' ? 'color: #f5f5f5 !important; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);' : ''}">
+                        <i class="bi bi-person-circle me-2" style="${estiloCracha === 'black' ? 'color: #f5f5f5 !important; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8));' : ''}"></i> ${cliente.nome}
+                    </h6>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <small class="d-block" style="${estiloCracha === 'black' ? 'color: #d0d0d0 !important;' : ''}">Saldo Atual</small>
+                            <strong style="${estiloCracha === 'black' ? 'color: #f5f5f5 !important; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);' : ''}">R$ ${parseFloat(cliente.saldo).toFixed(2).replace('.', ',')}</strong>
+                        </div>
+                        <span class="badge ${estiloCracha === 'black' ? 'bg-secondary text-light' : 'bg-light text-dark'}">${tipoTexto}</span>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    function resetarRecarga() {
+        pararCameraRecarga();
+        scanContainer.style.display = 'block';
+        infoContainer.style.display = 'none';
+        scanArea.style.display = 'none';
+        btnIniciarScan.style.display = 'block';
+        qrCodeEscaneadoRecarga = null;
+        clienteRecarga = null;
+        window.clienteRecarga = null;
+        
+        // Limpar dados do modal também
+        if (modalAdicionarCredito) {
+            delete modalAdicionarCredito.dataset.clienteId;
+            delete modalAdicionarCredito.dataset.clienteNome;
+            delete modalAdicionarCredito.dataset.clienteSaldo;
+            delete modalAdicionarCredito.dataset.clienteQrCode;
+            delete modalAdicionarCredito.dataset.clienteEstiloCracha;
+        }
+        
+        if (valorInput) {
+            valorInput.value = '';
+        }
+    }
+    
+    // Função global para resetar (chamada do HTML)
+    window.resetarRecarga = resetarRecarga;
+    window.preencherInfoClienteRecarga = preencherInfoClienteRecarga;
+    
+    // Garantir que o cliente seja mantido quando o modal de adicionar crédito for aberto
+    if (modalAdicionarCredito) {
+        modalAdicionarCredito.addEventListener('show.bs.modal', function() {
+            // Preencher informações quando o modal for aberto
+            preencherInfoClienteRecarga();
+        });
+    }
+    
+    // Botões de adicionar crédito direto (sem escanear)
+    document.addEventListener('click', async function(e) {
+        if (e.target.closest('.adicionar-credito-cliente')) {
+            e.preventDefault();
+            const btn = e.target.closest('.adicionar-credito-cliente');
+            const clienteId = btn.getAttribute('data-cliente-id');
+            const clienteQr = btn.getAttribute('data-cliente-qr');
+            const clienteNome = btn.getAttribute('data-cliente-nome');
+            const clienteSaldo = btn.getAttribute('data-cliente-saldo');
+            
+            // Buscar tipo do crachá
+            let estiloCracha = 'normal';
+            try {
+                const response = await fetch(`/api/cliente/qr/${clienteQr}/recarga`);
+                const data = await response.json();
+                if (data.cliente) {
+                    estiloCracha = data.cliente.estilo_cracha || 'normal';
+                    clienteRecarga = data.cliente;
+                    window.clienteRecarga = data.cliente;
+                    
+                    // Armazenar no modal
+                    if (modalAdicionarCredito) {
+                        modalAdicionarCredito.dataset.clienteId = data.cliente.id;
+                        modalAdicionarCredito.dataset.clienteNome = data.cliente.nome;
+                        modalAdicionarCredito.dataset.clienteSaldo = data.cliente.saldo;
+                        modalAdicionarCredito.dataset.clienteQrCode = data.cliente.qr_code_id;
+                        modalAdicionarCredito.dataset.clienteEstiloCracha = estiloCracha;
+                    }
+                } else {
+                    // Se não encontrou via API, usar dados dos atributos
+                    clienteRecarga = {
+                        id: parseInt(clienteId),
+                        nome: clienteNome,
+                        saldo: parseFloat(clienteSaldo),
+                        qr_code_id: clienteQr,
+                        estilo_cracha: estiloCracha
+                    };
+                    window.clienteRecarga = clienteRecarga;
+                    
+                    if (modalAdicionarCredito) {
+                        modalAdicionarCredito.dataset.clienteId = clienteId;
+                        modalAdicionarCredito.dataset.clienteNome = clienteNome;
+                        modalAdicionarCredito.dataset.clienteSaldo = clienteSaldo;
+                        modalAdicionarCredito.dataset.clienteQrCode = clienteQr;
+                        modalAdicionarCredito.dataset.clienteEstiloCracha = estiloCracha;
+                    }
+                }
+            } catch (error) {
+                console.error('Erro ao buscar dados do cliente:', error);
+                // Usar dados dos atributos como fallback
+                clienteRecarga = {
+                    id: parseInt(clienteId),
+                    nome: clienteNome,
+                    saldo: parseFloat(clienteSaldo),
+                    qr_code_id: clienteQr,
+                    estilo_cracha: estiloCracha
+                };
+                window.clienteRecarga = clienteRecarga;
+                
+                if (modalAdicionarCredito) {
+                    modalAdicionarCredito.dataset.clienteId = clienteId;
+                    modalAdicionarCredito.dataset.clienteNome = clienteNome;
+                    modalAdicionarCredito.dataset.clienteSaldo = clienteSaldo;
+                    modalAdicionarCredito.dataset.clienteQrCode = clienteQr;
+                    modalAdicionarCredito.dataset.clienteEstiloCracha = estiloCracha;
+                }
+            }
+            
+            // Preencher informações do cliente
+            preencherInfoClienteRecarga();
+            
+            // Abrir modal de adicionar crédito diretamente
+            if (modalAdicionarCredito) {
+                const bsModal = new bootstrap.Modal(modalAdicionarCredito);
+                bsModal.show();
+            }
+        }
+        
+        // Botão de retirar crédito
+        if (e.target.closest('.retirar-credito-cliente')) {
+            e.preventDefault();
+            const btn = e.target.closest('.retirar-credito-cliente');
+            const clienteId = btn.getAttribute('data-cliente-id');
+            const clienteQr = btn.getAttribute('data-cliente-qr');
+            const clienteNome = btn.getAttribute('data-cliente-nome');
+            const clienteSaldo = btn.getAttribute('data-cliente-saldo');
+            
+            // Buscar tipo do crachá
+            let estiloCracha = 'normal';
+            try {
+                const response = await fetch(`/api/cliente/qr/${clienteQr}/recarga`);
+                const data = await response.json();
+                if (data.cliente) {
+                    estiloCracha = data.cliente.estilo_cracha || 'normal';
+                    window.clienteRetirada = data.cliente;
+                    
+                    // Armazenar no modal
+                    const modalRetirarCredito = document.getElementById('modalRetirarCredito');
+                    if (modalRetirarCredito) {
+                        modalRetirarCredito.dataset.clienteId = data.cliente.id;
+                        modalRetirarCredito.dataset.clienteNome = data.cliente.nome;
+                        modalRetirarCredito.dataset.clienteSaldo = data.cliente.saldo;
+                        modalRetirarCredito.dataset.clienteQrCode = data.cliente.qr_code_id;
+                        modalRetirarCredito.dataset.clienteEstiloCracha = estiloCracha;
+                    }
+                } else {
+                    // Se não encontrou via API, usar dados dos atributos
+                    window.clienteRetirada = {
+                        id: parseInt(clienteId),
+                        nome: clienteNome,
+                        saldo: parseFloat(clienteSaldo),
+                        qr_code_id: clienteQr,
+                        estilo_cracha: estiloCracha
+                    };
+                    
+                    const modalRetirarCredito = document.getElementById('modalRetirarCredito');
+                    if (modalRetirarCredito) {
+                        modalRetirarCredito.dataset.clienteId = clienteId;
+                        modalRetirarCredito.dataset.clienteNome = clienteNome;
+                        modalRetirarCredito.dataset.clienteSaldo = clienteSaldo;
+                        modalRetirarCredito.dataset.clienteQrCode = clienteQr;
+                        modalRetirarCredito.dataset.clienteEstiloCracha = estiloCracha;
+                    }
+                }
+            } catch (error) {
+                console.error('Erro ao buscar cliente:', error);
+                window.clienteRetirada = {
+                    id: parseInt(clienteId),
+                    nome: clienteNome,
+                    saldo: parseFloat(clienteSaldo),
+                    qr_code_id: clienteQr,
+                    estilo_cracha: estiloCracha
+                };
+                
+                const modalRetirarCredito = document.getElementById('modalRetirarCredito');
+                if (modalRetirarCredito) {
+                    modalRetirarCredito.dataset.clienteId = clienteId;
+                    modalRetirarCredito.dataset.clienteNome = clienteNome;
+                    modalRetirarCredito.dataset.clienteSaldo = clienteSaldo;
+                    modalRetirarCredito.dataset.clienteQrCode = clienteQr;
+                    modalRetirarCredito.dataset.clienteEstiloCracha = estiloCracha;
+                }
+            }
+            
+            // Preencher informações e abrir modal
+            preencherInfoClienteRetirada();
+            const modalRetirarCredito = document.getElementById('modalRetirarCredito');
+            if (modalRetirarCredito) {
+                const bsModal = new bootstrap.Modal(modalRetirarCredito);
+                bsModal.show();
+            }
+        }
+    });
+    
+    // Função para preencher informações do cliente no modal de retirada
+    function preencherInfoClienteRetirada() {
+        let cliente = window.clienteRetirada;
+        
+        if (!cliente) {
+            const modalRetirarCredito = document.getElementById('modalRetirarCredito');
+            if (modalRetirarCredito && modalRetirarCredito.dataset.clienteId) {
+                cliente = {
+                    id: parseInt(modalRetirarCredito.dataset.clienteId),
+                    nome: modalRetirarCredito.dataset.clienteNome,
+                    saldo: parseFloat(modalRetirarCredito.dataset.clienteSaldo),
+                    qr_code_id: modalRetirarCredito.dataset.clienteQrCode,
+                    estilo_cracha: modalRetirarCredito.dataset.clienteEstiloCracha || 'normal'
+                };
+            }
+        }
+        
+        if (!cliente) return;
+        
+        const infoCliente = document.getElementById('infoClienteRetirada');
+        if (!infoCliente) return;
+        
+        const estiloCracha = cliente.estilo_cracha || 'normal';
+        const tipoClass = estiloCracha === 'black' ? 'bg-dark text-light' : 'bg-danger text-white';
+        const tipoTexto = estiloCracha === 'black' ? 'BLACK' : 'NORMAL';
+        
+        infoCliente.innerHTML = `
+            <div class="card ${tipoClass}">
+                <div class="card-body">
+                    <h6 class="card-title mb-2" style="${estiloCracha === 'black' ? 'color: #f5f5f5 !important; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);' : ''}">
+                        <i class="bi bi-person-circle me-2" style="${estiloCracha === 'black' ? 'color: #f5f5f5 !important; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8));' : ''}"></i> ${cliente.nome}
+                    </h6>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <small class="d-block" style="${estiloCracha === 'black' ? 'color: #d0d0d0 !important;' : ''}">Saldo Atual</small>
+                            <strong style="${estiloCracha === 'black' ? 'color: #f5f5f5 !important; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);' : ''}">R$ ${parseFloat(cliente.saldo).toFixed(2).replace('.', ',')}</strong>
+                        </div>
+                        <span class="badge ${estiloCracha === 'black' ? 'bg-secondary text-light' : 'bg-light text-dark'}">${tipoTexto}</span>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    // Formatar valor monetário para retirada
+    const valorRetiradaInput = document.getElementById('valorRetirada');
+    if (valorRetiradaInput) {
+        valorRetiradaInput.addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value) {
+                value = (parseInt(value) / 100).toFixed(2);
+                value = value.replace('.', ',');
+                e.target.value = value;
+            }
+        });
+    }
+    
+    // Submeter formulário de retirar crédito
+    const formRetirarCredito = document.getElementById('formRetirarCredito');
+    if (formRetirarCredito) {
+        formRetirarCredito.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            let cliente = window.clienteRetirada;
+            
+            if (!cliente || !cliente.id) {
+                const modalRetirarCredito = document.getElementById('modalRetirarCredito');
+                if (modalRetirarCredito && modalRetirarCredito.dataset.clienteId) {
+                    cliente = {
+                        id: parseInt(modalRetirarCredito.dataset.clienteId),
+                        nome: modalRetirarCredito.dataset.clienteNome,
+                        saldo: parseFloat(modalRetirarCredito.dataset.clienteSaldo),
+                        qr_code_id: modalRetirarCredito.dataset.clienteQrCode,
+                        estilo_cracha: modalRetirarCredito.dataset.clienteEstiloCracha || 'normal'
+                    };
+                }
+            }
+            
+            if (!cliente || !cliente.id) {
+                mostrarModal('Erro', 'Cliente não encontrado.', 'danger');
+                return;
+            }
+            
+            // Converter valor formatado para numérico
+            const valorFormatado = document.getElementById('valorRetirada').value;
+            const valorStr = valorFormatado.replace(/\./g, '').replace(',', '.');
+            const valor = parseFloat(valorStr);
+            
+            if (isNaN(valor) || valor <= 0) {
+                mostrarModal('Erro', 'Digite um valor válido maior que zero', 'danger');
+                return;
+            }
+            
+            if (valor > cliente.saldo) {
+                mostrarModal('Erro', `Saldo insuficiente! Saldo atual: R$ ${cliente.saldo.toFixed(2).replace('.', ',')}`, 'danger');
+                return;
+            }
+            
+            const btnSubmit = this.querySelector('button[type="submit"]');
+            const originalText = btnSubmit.innerHTML;
+            btnSubmit.disabled = true;
+            btnSubmit.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processando...';
+            
+            try {
+                const response = await fetch(`/api/cliente/${cliente.id}/retirar-credito`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ valor: valor })
+                });
+                
+                const data = await response.json();
+                
+                if (data.sucesso) {
+                    // Fechar o modal de retirar crédito
+                    const modalRetirar = bootstrap.Modal.getInstance(document.getElementById('modalRetirarCredito'));
+                    if (modalRetirar) {
+                        modalRetirar.hide();
+                    }
+                    
+                    // Limpar o formulário
+                    document.getElementById('formRetirarCredito').reset();
+                    document.getElementById('infoClienteRetirada').innerHTML = '';
+                    
+                    // Mostrar modal de sucesso melhorado após um pequeno delay
+                    setTimeout(() => {
+                        mostrarModalSucessoCredito(data.mensagem, data.novo_saldo, 'retirado');
+                    }, 300);
+                } else {
+                    mostrarModal('Erro', data.erro || 'Erro ao retirar crédito', 'danger');
+                    btnSubmit.disabled = false;
+                    btnSubmit.innerHTML = originalText;
+                }
+            } catch (error) {
+                mostrarModal('Erro', 'Erro ao comunicar com o servidor', 'danger');
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = originalText;
+            }
+        });
+    }
+    
+    // Preencher informações quando o modal de retirar crédito for aberto
+    const modalRetirarCredito = document.getElementById('modalRetirarCredito');
+    if (modalRetirarCredito) {
+        modalRetirarCredito.addEventListener('show.bs.modal', function() {
+            preencherInfoClienteRetirada();
+        });
+        
+        modalRetirarCredito.addEventListener('hidden.bs.modal', function() {
+            // Limpar campo ao fechar
+            if (valorRetiradaInput) {
+                valorRetiradaInput.value = '';
+            }
+        });
+    }
+    
+});
+</script>
+{% endblock %}
+

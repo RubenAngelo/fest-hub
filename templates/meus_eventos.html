@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Meus eventos - MyEventHub{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h1 class="h3 mb-1">
+                <i class="bi bi-calendar-event text-success me-2"></i>
+                Meus eventos
+            </h1>
+            <p class="text-muted mb-0 small">Gerencie todos os eventos que você organiza no MyEventHub.</p>
+        </div>
+        <div>
+            <a href="{{ url_for('evento_novo') }}" class="btn btn-success">
+                <i class="bi bi-plus-lg me-1"></i>
+                Criar novo evento
+            </a>
+        </div>
+    </div>
+</div>
+
+{% if eventos %}
+<div class="row g-4">
+    {% for evento, metricas in eventos %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 border-0 shadow-sm relatorio-card">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                    <h5 class="mb-0">{{ evento.nome }}</h5>
+                    <span class="text-muted small">{{ 'Ativo' if evento.ativo else 'Inativo' }}</span>
+                </div>
+                <p class="text-muted small mb-2">
+                    {% if evento.data_inicio and evento.data_fim %}
+                        {{ evento.data_inicio.strftime('%d/%m/%Y') }} – {{ evento.data_fim.strftime('%d/%m/%Y') }}
+                    {% elif evento.data_inicio %}
+                        A partir de {{ evento.data_inicio.strftime('%d/%m/%Y') }}
+                    {% else %}
+                        Datas não definidas
+                    {% endif %}
+                </p>
+                <div class="d-flex flex-wrap gap-3 mb-3">
+                    <div>
+                        <div class="small text-muted">Clientes</div>
+                        <div class="fw-bold">{{ metricas.total_clientes }}</div>
+                    </div>
+                    <div>
+                        <div class="small text-muted">Barracas</div>
+                        <div class="fw-bold">{{ metricas.total_barracas }}</div>
+                    </div>
+                    <div>
+                        <div class="small text-muted">Produtos</div>
+                        <div class="fw-bold">{{ metricas.total_produtos }}</div>
+                    </div>
+                    <div>
+                        <div class="small text-muted">Vendas</div>
+                        <div class="fw-bold">{{ metricas.total_vendas }}</div>
+                    </div>
+                </div>
+                {% if evento.descricao %}
+                <p class="text-muted small mb-0">
+                    {{ evento.descricao[:140] }}{% if evento.descricao|length > 140 %}...{% endif %}
+                </p>
+                {% endif %}
+            </div>
+            <div class="card-footer bg-light d-flex justify-content-between align-items-center">
+                <small class="text-muted">
+                    Criado em {{ evento.criado_em.strftime('%d/%m/%Y') if evento.criado_em else '-' }}
+                </small>
+                <form method="POST" action="{{ url_for('meus_eventos_entrar', evento_id=evento.id) }}" class="d-inline">
+                    <button type="submit" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>
+                        Acessar evento
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card border-0 shadow-sm">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-calendar-x fs-1 text-muted mb-3"></i>
+        <p class="text-muted mb-3">Você ainda não criou nenhum evento.</p>
+        <a href="{{ url_for('evento_novo') }}" class="btn btn-success btn-lg">
+            <i class="bi bi-plus-lg me-2"></i>
+            Criar meu primeiro evento
+        </a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+

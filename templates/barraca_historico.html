@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Histórico de Vendas - Barraca{% endblock %}
+
+{% block extra_css %}
+<style>
+    #accordion-transacoes .accordion-item { border: 1px solid var(--gray-100); border-radius: 8px; overflow: hidden; }
+    #accordion-transacoes .accordion-button { background: #fff; color: var(--gray-800); box-shadow: none; padding: 1rem 1.25rem; }
+    #accordion-transacoes .accordion-button:not(.collapsed) { background: var(--primary-lighter); color: var(--primary-dark); }
+    #accordion-transacoes .accordion-button::after { filter: none; }
+    #accordion-transacoes .accordion-button:not(.collapsed)::after { filter: none; }
+    #accordion-transacoes .accordion-body { padding: 1rem 1.25rem; background: #fafafa; border-top: 1px solid var(--gray-100); }
+    .transacao-header { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+    .transacao-info { display: flex; flex-direction: column; gap: 0.25rem; }
+    .transacao-valor { font-size: 1.1rem; font-weight: 600; color: var(--gray-800); }
+    #accordion-transacoes .accordion-button:not(.collapsed) .transacao-valor { color: var(--primary-dark); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1>
+            <i class="bi bi-clock-history text-primary"></i> Histórico de Vendas
+        </h1>
+        <p class="text-muted">Barraca: <strong>{{ barraca.nome }}</strong></p>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-3 text-center">
+                <p class="text-muted small mb-1 fw-semibold">Total vendido</p>
+                <h2 class="mb-0 fw-bold">R$ {{ "%.2f"|format(total_vendido) }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <p class="text-muted small mb-0 fw-semibold">Histórico de transações</p>
+                    <span class="text-muted small" id="transacoes-contador">{{ transacoes|length }} transação(ões)</span>
+                </div>
+                {% if transacoes %}
+                    <div class="mb-3">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="text" class="form-control campo-busca" id="busca-transacoes" data-tabela="accordion-transacoes" placeholder="Buscar por cliente, data, produto...">
+                        </div>
+                    </div>
+                    
+                    <div class="accordion" id="accordion-transacoes">
+                        {% for transacao in transacoes %}
+                        <div class="accordion-item mb-2 border-0 shadow-sm transacao-item" 
+                             data-cliente="{{ transacao.cliente.nome|lower }}" 
+                             data-data="{{ transacao.data_hora.strftime('%d/%m/%Y %H:%M')|lower }}"
+                             data-produtos="{{ transacao.vendas|map(attribute='produto.nome')|join(' ')|lower }}">
+                            <h2 class="accordion-header" id="heading-{{ loop.index }}">
+                                <button class="accordion-button collapsed" type="button" 
+                                        data-bs-toggle="collapse" 
+                                        data-bs-target="#collapse-{{ loop.index }}" 
+                                        aria-expanded="false" 
+                                        aria-controls="collapse-{{ loop.index }}">
+                                    <div class="transacao-header w-100">
+                                        <div class="transacao-info">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <i class="bi bi-person-circle"></i>
+                                                <strong>{{ transacao.cliente.nome }}</strong>
+                                            </div>
+                                            <div class="d-flex align-items-center gap-2 text-muted" style="font-size: 0.9rem;">
+                                                <i class="bi bi-calendar3"></i>
+                                                <span>{{ transacao.data_hora.strftime('%d/%m/%Y %H:%M') }}</span>
+                                                <span class="mx-2">•</span>
+                                                <i class="bi bi-box"></i>
+                                                <span>{{ transacao.quantidade_itens }} item(ns)</span>
+                                            </div>
+                                        </div>
+                                        <div class="text-end">
+                                            <div class="transacao-valor">R$ {{ "%.2f"|format(transacao.total) }}</div>
+                                        </div>
+                                    </div>
+                                </button>
+                            </h2>
+                            <div id="collapse-{{ loop.index }}" 
+                                 class="accordion-collapse collapse" 
+                                 aria-labelledby="heading-{{ loop.index }}" 
+                                 data-bs-parent="#accordion-transacoes">
+                                <div class="accordion-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-hover mb-0 relatorio-tabela d-none d-md-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Produto</th>
+                                                    <th class="text-end">Qtd</th>
+                                                    <th class="text-end">Unitário</th>
+                                                    <th class="text-end">Subtotal</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for venda in transacao.vendas %}
+                                                <tr>
+                                                    <td>{{ venda.produto.nome }}</td>
+                                                    <td class="text-end">{{ venda.quantidade }}</td>
+                                                    <td class="text-end text-muted">R$ {{ "%.2f"|format(venda.produto.preco) }}</td>
+                                                    <td class="text-end fw-semibold">R$ {{ "%.2f"|format(venda.valor) }}</td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                            <tfoot>
+                                                <tr class="border-top">
+                                                    <td colspan="3" class="text-end fw-semibold">Total</td>
+                                                    <td class="text-end fw-bold">R$ {{ "%.2f"|format(transacao.total) }}</td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                        <div class="d-md-none">
+                                            {% for venda in transacao.vendas %}
+                                            <div class="table-card mb-2">
+                                                <div class="table-card-header">
+                                                    <h6 class="table-card-title">{{ venda.produto.nome }}</h6>
+                                                    <span class="text-muted small">{{ venda.quantidade }}x</span>
+                                                </div>
+                                                <div class="table-card-body">
+                                                    <div class="table-card-row">
+                                                        <span class="table-card-label">Unitário</span>
+                                                        <span class="table-card-value text-muted">R$ {{ "%.2f"|format(venda.produto.preco) }}</span>
+                                                    </div>
+                                                    <div class="table-card-row">
+                                                        <span class="table-card-label">Subtotal</span>
+                                                        <span class="table-card-value fw-semibold">R$ {{ "%.2f"|format(venda.valor) }}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {% endfor %}
+                                            <div class="table-card border-top pt-2 mt-2">
+                                                <div class="table-card-row">
+                                                    <span class="table-card-label fw-semibold">Total da transação</span>
+                                                    <span class="table-card-value fw-bold">R$ {{ "%.2f"|format(transacao.total) }}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-inbox fs-1 text-muted"></i>
+                        <p class="text-muted mt-3">Nenhuma venda registrada ainda.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-12">
+        <a href="{{ url_for('barraca_vendas') }}" class="btn btn-primary btn-lg">
+            <i class="bi bi-cart-check"></i> Realizar Nova Venda
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/busca.js') }}"></script>
+<script>
+// Busca personalizada para accordion
+document.addEventListener('DOMContentLoaded', function() {
+    const buscaInput = document.getElementById('busca-transacoes');
+    const contador = document.getElementById('transacoes-contador');
+    
+    if (buscaInput) {
+        buscaInput.addEventListener('input', function() {
+            const termo = this.value.toLowerCase().trim();
+            const itens = document.querySelectorAll('.transacao-item');
+            let visiveis = 0;
+            
+            itens.forEach(item => {
+                const cliente = item.dataset.cliente || '';
+                const data = item.dataset.data || '';
+                const produtos = item.dataset.produtos || '';
+                
+                const textoCompleto = `${cliente} ${data} ${produtos}`;
+                
+                if (textoCompleto.includes(termo)) {
+                    item.style.display = '';
+                    visiveis++;
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+            
+            if (contador) {
+                contador.textContent = visiveis + ' transação(ões)';
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

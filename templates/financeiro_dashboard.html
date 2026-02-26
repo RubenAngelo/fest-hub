@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Financeiro - MyEventHub{% endblock %}
+{% block content %}
+<div class="financeiro-dashboard-content">
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="mb-2">
+            <i class="bi bi-graph-up-arrow text-primary"></i> Dashboard Financeiro
+        </h1>
+        {% if evento_atual and evento_atual.nome %}
+        <p class="lead text-muted mb-2">
+            <i class="bi bi-calendar-event me-1"></i> {{ evento_atual.nome }}
+            {% if current_user.tipo == 'organizador' and current_user.eventos_organizados.count() > 1 %}
+            <a href="{{ url_for('meus_eventos') }}" class="btn btn-sm btn-outline-primary ms-2">Trocar evento</a>
+            {% endif %}
+        </p>
+        {% endif %}
+        <p class="text-muted mb-0">Visão geral de vendas, limite de crédito, custos e movimentações</p>
+    </div>
+</div>
+
+<!-- Card Limite de Crédito -->
+<div class="row g-4 mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm overflow-hidden" style="border-radius: 16px; border: 1px solid rgba(0,0,0,.06);">
+            <div class="card-body p-0">
+                <div class="row g-0 align-items-stretch">
+                    <div class="col-12 col-lg-4 d-flex flex-column justify-content-center p-4 p-lg-5" style="background: linear-gradient(160deg, #0f766e 0%, #0d9488 50%, #14b8a6 100%); color: white;">
+                        <div class="d-flex align-items-center gap-2 mb-2 opacity-90">
+                            <span class="rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: rgba(255,255,255,.2);">
+                                <i class="bi bi-wallet2 fs-5"></i>
+                            </span>
+                            <span class="small fw-semibold text-uppercase">Saldo restante para vender</span>
+                        </div>
+                        <div class="display-5 fw-bold mb-1 lh-1">R$ {{ "%.2f"|format(limite_creditos.saldo_restante_para_vender) }}</div>
+                        <p class="small mb-0 opacity-90">Limite: {{ "%.0f"|format(limite_percentual) }}% do valor em produtos</p>
+                        <a href="{{ url_for('financeiro_limite') }}" class="btn btn-light btn-sm mt-3 align-self-start">Alterar %</a>
+                    </div>
+                    <div class="col-12 col-lg-8 p-4 p-lg-5 bg-light bg-opacity-50">
+                        <div class="row g-3">
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 rounded-3 bg-white shadow-sm h-100">
+                                    <div class="small text-muted fw-semibold text-uppercase">Valor em produtos</div>
+                                    <div class="fs-5 fw-bold text-primary">R$ {{ "%.2f"|format(limite_creditos.valor_em_produtos) }}</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 rounded-3 bg-white shadow-sm h-100">
+                                    <div class="small text-muted fw-semibold text-uppercase">Disponível ({{ "%.0f"|format(limite_percentual) }}%)</div>
+                                    <div class="fs-5 fw-bold text-success">R$ {{ "%.2f"|format(limite_creditos.saldo_disponivel_para_vender) }}</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 rounded-3 bg-white shadow-sm h-100">
+                                    <div class="small text-muted fw-semibold text-uppercase">Já vendido</div>
+                                    <div class="fs-5 fw-bold text-secondary">R$ {{ "%.2f"|format(limite_creditos.saldo_vendido_creditos) }}</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 rounded-3 bg-white shadow-sm h-100">
+                                    <div class="small text-muted fw-semibold text-uppercase">Resta</div>
+                                    <div class="fs-5 fw-bold text-warning">R$ {{ "%.2f"|format(limite_creditos.saldo_restante_para_vender) }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- KPIs: primeira linha (arrecadado, resultado, vendas) -->
+<div class="row g-4 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="card dashboard-stat-card dashboard-stat-card--success h-100">
+            <div class="card-body">
+                <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
+                <div class="stat-value">R$ {{ "%.2f"|format(valor_arrecadado) }}</div>
+                <div class="stat-label">Valor arrecadado</div>
+                <div class="stat-desc">Créditos + patrocínios/doações</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card dashboard-stat-card dashboard-stat-card--primary h-100">
+            <div class="card-body">
+                <div class="stat-icon"><i class="bi bi-piggy-bank"></i></div>
+                <div class="stat-value">R$ {{ "%.2f"|format(resultado_evento) }}</div>
+                <div class="stat-label">Resultado do evento</div>
+                <div class="stat-desc">Arrecadado − despesas − custo produto</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card dashboard-stat-card dashboard-stat-card--primary h-100">
+            <div class="card-body">
+                <div class="stat-icon"><i class="bi bi-cart-check"></i></div>
+                <div class="stat-value">R$ {{ "%.2f"|format(total_vendas) }}</div>
+                <div class="stat-label">Vendas nas barracas</div>
+                <a href="{{ url_for('financeiro_vendas') }}" class="btn btn-sm btn-outline-primary mt-2">Ver vendas</a>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row g-4 mb-4">
+    <div class="col-12 col-md-6">
+        <div class="card dashboard-stat-card dashboard-stat-card--danger h-100">
+            <div class="card-body">
+                <div class="stat-icon"><i class="bi bi-receipt"></i></div>
+                <div class="stat-value">R$ {{ "%.2f"|format(despesas_pendentes) }}</div>
+                <div class="stat-label">Despesas pendentes</div>
+                <a href="{{ url_for('financeiro_despesas') }}" class="btn btn-sm btn-outline-danger mt-2">Lançar</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card dashboard-stat-card dashboard-stat-card--success h-100">
+            <div class="card-body">
+                <div class="stat-icon"><i class="bi bi-gift"></i></div>
+                <div class="stat-value">R$ {{ "%.2f"|format(total_entradas_extras) }}</div>
+                <div class="stat-label">Patrocínios / Doações</div>
+                <a href="{{ url_for('financeiro_entradas') }}" class="btn btn-sm btn-outline-success mt-2">Lançar</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Duas colunas: Vendas por barraca | Despesas + Entradas (evitar h-100 que quebra o footer) -->
+<div class="row g-4 mb-5 pb-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                    <p class="text-muted small mb-0 fw-semibold">Vendas por barraca</p>
+                    <a href="{{ url_for('financeiro_vendas') }}" class="btn btn-sm btn-outline-primary">Ver todas</a>
+                </div>
+                {% if vendas_por_barraca %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0 relatorio-tabela">
+                        <thead>
+                            <tr>
+                                <th>Barraca</th>
+                                <th class="text-end">Total</th>
+                                <th class="text-end">Vendas</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for nome, total, qtd in vendas_por_barraca %}
+                            <tr>
+                                <td>{{ nome }}</td>
+                                <td class="text-end">R$ {{ "%.2f"|format(total) }}</td>
+                                <td class="text-end">{{ qtd }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-3 p-3 rounded bg-light small">
+                    <strong>Custo total em produtos (estoque):</strong> R$ {{ "%.2f"|format(total_custo_produtos) }} &nbsp;|&nbsp;
+                    <strong>Custo do produto:</strong> R$ {{ "%.2f"|format(total_custo_fabricacao) }}
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">Nenhuma venda registrada.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm relatorio-card mb-4">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                    <p class="text-muted small mb-0 fw-semibold">Últimas despesas</p>
+                    <a href="{{ url_for('financeiro_despesas') }}" class="btn btn-sm btn-outline-primary">Ver todas</a>
+                </div>
+                {% if ultimas_despesas %}
+                <ul class="list-group list-group-flush mb-0">
+                    {% for d in ultimas_despesas %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0 border-0">
+                        <span>{{ d.descricao }}</span>
+                        <span class="badge bg-{{ 'secondary' if d.pago else 'danger' }} rounded-pill">R$ {{ "%.2f"|format(d.valor) }}{% if d.pago %} (pago){% endif %}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-muted mb-0">Nenhuma despesa lançada.</p>
+                {% endif %}
+            </div>
+        </div>
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                    <p class="text-muted small mb-0 fw-semibold">Últimas entradas (patrocínio/doação)</p>
+                    <a href="{{ url_for('financeiro_entradas') }}" class="btn btn-sm btn-outline-primary">Ver todas</a>
+                </div>
+                {% if ultimas_entradas %}
+                <ul class="list-group list-group-flush mb-0">
+                    {% for e in ultimas_entradas %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0 border-0">
+                        <span>{{ e.descricao }} <small class="text-muted">({{ e.tipo }})</small></span>
+                        <span class="badge bg-success rounded-pill">R$ {{ "%.2f"|format(e.valor) }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-muted mb-0">Nenhuma entrada extra lançada.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}

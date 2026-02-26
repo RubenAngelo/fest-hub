@@ -1,0 +1,26 @@
+# Arquivo de serviço systemd para MyEventHub
+# Copiar para /etc/systemd/system/myeventhub.service
+
+[Unit]
+Description=MyEventHub Gunicorn daemon
+After=network.target
+
+[Service]
+User=myeventhub
+Group=myeventhub
+WorkingDirectory=/home/myeventhub/app
+Environment="PATH=/home/myeventhub/app/venv/bin"
+Environment="FLASK_APP=app.py"
+Environment="FLASK_ENV=production"
+ExecStart=/home/myeventhub/app/venv/bin/gunicorn \
+    --config /home/myeventhub/app/gunicorn_config.py \
+    app:app
+
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+
+
+

@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Barracas - Admin{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <h1 class="mb-0">
+                <i class="bi bi-shop text-primary"></i> Gerenciar Barracas
+            </h1>
+            <a href="{{ url_for('admin_nova_barraca') }}" class="btn btn-primary btn-lg">
+                <i class="bi bi-plus-circle"></i> Nova Barraca
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <p class="text-muted small mb-0 fw-semibold">Lista de Barracas</p>
+                    <span class="text-muted small" id="tabela-barracas-contador">{{ barracas|length }} barraca(s)</span>
+                </div>
+                {% if barracas %}
+                    <div class="mb-3">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="text" class="form-control campo-busca" id="busca-barracas" data-tabela="tabela-barracas" placeholder="Buscar por nome...">
+                        </div>
+                    </div>
+                    <div class="table-responsive d-none d-md-block">
+                        <table class="table table-sm table-hover mb-0 relatorio-tabela" id="tabela-barracas">
+                            <thead>
+                                <tr>
+                                    <th>Nome</th>
+                                    <th>Status</th>
+                                    <th class="text-center" style="width: 160px;">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for barraca in barracas %}
+                                <tr class="{% if not barraca.ativo %}table-secondary opacity-75{% endif %}">
+                                    <td>{{ barraca.nome }}</td>
+                                    <td>{{ 'Ativa' if barraca.ativo else 'Inativa' }}</td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a href="{{ url_for('admin_produtos_barraca', barraca_id=barraca.id) }}" 
+                                               class="btn btn-sm btn-outline-primary" title="Produtos">
+                                                <i class="bi bi-box"></i>
+                                            </a>
+                                            <a href="{{ url_for('admin_editar_barraca', barraca_id=barraca.id) }}" 
+                                               class="btn btn-sm btn-outline-primary" title="Editar">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <button type="button" 
+                                                    class="btn btn-sm btn-outline-{{ 'secondary' if barraca.ativo else 'success' }} toggle-barraca" 
+                                                    data-barraca-id="{{ barraca.id }}"
+                                                    data-barraca-ativo="{{ barraca.ativo|lower }}"
+                                                    title="{{ 'Desativar' if barraca.ativo else 'Ativar' }}">
+                                                <i class="bi bi-{{ 'pause' if barraca.ativo else 'play' }}-circle"></i>
+                                            </button>
+                                            <button type="button" 
+                                                    class="btn btn-sm btn-outline-danger excluir-barraca" 
+                                                    data-barraca-id="{{ barraca.id }}"
+                                                    data-barraca-nome="{{ barraca.nome }}"
+                                                    title="Excluir">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Versão Mobile (Cards) -->
+                    <div class="table-card-view d-md-none" id="barracasCardView">
+                            {% for barraca in barracas %}
+                            <div class="table-card {% if not barraca.ativo %}opacity-75{% endif %}">
+                                <div class="table-card-header">
+                                    <h6 class="table-card-title">{{ barraca.nome }}</h6>
+                                    <span class="text-muted small">{{ 'Ativa' if barraca.ativo else 'Inativa' }}</span>
+                                </div>
+                                <div class="table-card-actions">
+                                    <div class="d-grid gap-2">
+                                        <a href="{{ url_for('admin_produtos_barraca', barraca_id=barraca.id) }}" 
+                                           class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-box"></i> Produtos
+                                        </a>
+                                        <a href="{{ url_for('admin_editar_barraca', barraca_id=barraca.id) }}" 
+                                           class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-pencil"></i> Editar
+                                        </a>
+                                        <button type="button" 
+                                                class="btn btn-sm btn-outline-{{ 'secondary' if barraca.ativo else 'success' }} toggle-barraca" 
+                                                data-barraca-id="{{ barraca.id }}"
+                                                data-barraca-ativo="{{ barraca.ativo|lower }}">
+                                            <i class="bi bi-{{ 'pause' if barraca.ativo else 'play' }}-circle"></i> {{ 'Pausar' if barraca.ativo else 'Ativar' }}
+                                        </button>
+                                        <button type="button" 
+                                                class="btn btn-sm btn-outline-danger excluir-barraca" 
+                                                data-barraca-id="{{ barraca.id }}"
+                                                data-barraca-nome="{{ barraca.nome }}">
+                                            <i class="bi bi-trash"></i> Excluir
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-shop fs-1 text-muted"></i>
+                        <p class="text-muted mt-3">Nenhuma barraca cadastrada ainda.</p>
+                        <a href="{{ url_for('admin_nova_barraca') }}" class="btn btn-primary">
+                            <i class="bi bi-plus-circle"></i> Cadastrar Primeira Barraca
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Toggle ativar/desativar barraca
+    document.querySelectorAll('.toggle-barraca').forEach(btn => {
+        btn.addEventListener('click', async function() {
+            const barracaId = this.dataset.barracaId;
+            const barracaAtivo = this.dataset.barracaAtivo === 'true';
+            const acao = barracaAtivo ? 'desativar' : 'ativar';
+            
+            const confirmado = await confirmarAcao(
+                `${acao.charAt(0).toUpperCase() + acao.slice(1)} Barraca`,
+                `Tem certeza que deseja ${acao} esta barraca?`
+            );
+            
+            if (!confirmado) return;
+            
+            try {
+                const response = await fetch(`/admin/barraca/${barracaId}/toggle`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.sucesso) {
+                    mostrarModal('Sucesso', data.mensagem, 'success');
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    mostrarModal('Erro', data.erro || 'Erro ao atualizar barraca', 'danger');
+                }
+            } catch (error) {
+                mostrarModal('Erro', 'Erro ao comunicar com o servidor', 'danger');
+            }
+        });
+    });
+    
+    // Excluir barraca
+    document.querySelectorAll('.excluir-barraca').forEach(btn => {
+        btn.addEventListener('click', async function() {
+            const barracaId = this.dataset.barracaId;
+            const barracaNome = this.dataset.barracaNome;
+            
+            const confirmado = await confirmarAcao(
+                'Excluir Barraca',
+                `Tem certeza que deseja excluir a barraca "${barracaNome}"? Esta ação não pode ser desfeita!`
+            );
+            
+            if (!confirmado) return;
+            
+            try {
+                const response = await fetch(`/admin/barraca/${barracaId}/excluir`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.sucesso) {
+                    mostrarModal('Sucesso', data.mensagem, 'success');
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    let mensagem = data.erro || 'Erro ao excluir barraca';
+                    if (data.produtos || data.vendas || data.usuarios) {
+                        mensagem += `<br><br>Produtos: ${data.produtos || 0}<br>Vendas: ${data.vendas || 0}<br>Usuários: ${data.usuarios || 0}`;
+                    }
+                    mostrarModal('Atenção', mensagem, 'warning');
+                }
+            } catch (error) {
+                mostrarModal('Erro', 'Erro ao comunicar com o servidor', 'danger');
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
+

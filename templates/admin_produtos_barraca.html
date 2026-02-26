@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+
+{% block title %}Produtos - {{ barraca.nome }}{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <h1 class="mb-0">
+                <i class="bi bi-box text-primary"></i> Produtos - {{ barraca.nome }}
+            </h1>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#modalNovoProduto">
+                    <i class="bi bi-plus-circle"></i> Novo Produto
+                </button>
+                <a href="{{ url_for('admin_barracas') }}" class="btn btn-outline-secondary btn-lg">
+                    <i class="bi bi-arrow-left"></i> Voltar
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <p class="text-muted small mb-0 fw-semibold">Produtos</p>
+                    <span class="text-muted small" id="tabela-produtos-admin-contador">{{ produtos|length }} produto(s)</span>
+                </div>
+                {% if produtos %}
+                    <div class="mb-3">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="text" class="form-control campo-busca" id="busca-produtos-admin" data-tabela="tabela-produtos-admin" placeholder="Buscar por nome, preço, status...">
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0 relatorio-tabela" id="tabela-produtos-admin">
+                            <thead>
+                                <tr>
+                                    <th>Nome</th>
+                                    <th class="text-end">Preço</th>
+                                    <th class="text-end">Custo fab.</th>
+                                    <th class="text-end">Estoque</th>
+                                    <th>Status</th>
+                                    <th class="text-center" style="width: 140px;">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for produto in produtos %}
+                                <tr>
+                                    <td>{{ produto.nome }}</td>
+                                    <td class="text-end">R$ {{ "%.2f"|format(produto.preco) }}</td>
+                                    <td class="text-end text-muted">R$ {{ "%.2f"|format(produto.custo_fabricacao or 0) }}</td>
+                                    <td class="text-end">{{ produto.quantidade if produto.quantidade > 0 else '—' }}</td>
+                                    <td>{{ 'Ativo' if produto.ativo else 'Inativo' }}</td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button type="button" class="btn btn-sm btn-outline-primary editar-produto-admin" 
+                                                    data-produto-id="{{ produto.id }}"
+                                                    data-produto-nome="{{ produto.nome }}"
+                                                    data-produto-preco="{{ produto.preco }}"
+                                                    data-produto-quantidade="{{ produto.quantidade }}"
+                                                    data-produto-custo-fabricacao="{{ produto.custo_fabricacao or 0 }}"
+                                                    title="Editar">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-{{ 'secondary' if produto.ativo else 'success' }} toggle-produto-admin" 
+                                                    data-produto-id="{{ produto.id }}"
+                                                    data-produto-ativo="{{ produto.ativo|lower }}"
+                                                    title="{{ 'Desativar' if produto.ativo else 'Ativar' }}">
+                                                <i class="bi bi-{{ 'pause' if produto.ativo else 'play' }}-circle"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-danger excluir-produto-admin" 
+                                                    data-produto-id="{{ produto.id }}"
+                                                    data-produto-nome="{{ produto.nome }}"
+                                                    title="Excluir">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        
+                        <!-- Versão Mobile (Cards) -->
+                        <div class="table-card-view" id="produtosAdminCardView">
+                            {% for produto in produtos %}
+                            <div class="table-card">
+                                <div class="table-card-header">
+                                    <h6 class="table-card-title">{{ produto.nome }}</h6>
+                                    <span class="text-muted small">{{ 'Ativo' if produto.ativo else 'Inativo' }}</span>
+                                </div>
+                                <div class="table-card-body">
+                                    <div class="table-card-row">
+                                        <span class="table-card-label">Preço</span>
+                                        <span class="table-card-value">R$ {{ "%.2f"|format(produto.preco) }}</span>
+                                    </div>
+                                    <div class="table-card-row">
+                                        <span class="table-card-label">Custo fab.</span>
+                                        <span class="table-card-value text-muted">R$ {{ "%.2f"|format(produto.custo_fabricacao or 0) }}</span>
+                                    </div>
+                                    <div class="table-card-row">
+                                        <span class="table-card-label">Estoque</span>
+                                        <span class="table-card-value">{{ produto.quantidade if produto.quantidade > 0 else '—' }}</span>
+                                    </div>
+                                </div>
+                                <div class="table-card-actions">
+                                    <div class="btn-group w-100" role="group">
+                                        <button type="button" class="btn btn-sm btn-outline-primary editar-produto-admin" 
+                                                data-produto-id="{{ produto.id }}"
+                                                data-produto-nome="{{ produto.nome }}"
+                                                data-produto-preco="{{ produto.preco }}"
+                                                data-produto-quantidade="{{ produto.quantidade }}"
+                                                data-produto-custo-fabricacao="{{ produto.custo_fabricacao or 0 }}"
+                                                title="Editar">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-{{ 'secondary' if produto.ativo else 'success' }} toggle-produto-admin" 
+                                                data-produto-id="{{ produto.id }}"
+                                                data-produto-ativo="{{ produto.ativo|lower }}"
+                                                title="{{ 'Desativar' if produto.ativo else 'Ativar' }}">
+                                            <i class="bi bi-{{ 'pause' if produto.ativo else 'play' }}-circle"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger excluir-produto-admin" 
+                                                data-produto-id="{{ produto.id }}"
+                                                data-produto-nome="{{ produto.nome }}"
+                                                title="Excluir">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-box fs-1 text-muted"></i>
+                        <p class="text-muted mt-3">Nenhum produto cadastrado para esta barraca.</p>
+                        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNovoProduto">
+                            <i class="bi bi-plus-circle"></i> Cadastrar Primeiro Produto
+                        </button>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Novo Produto -->
+<div class="modal fade" id="modalNovoProduto" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-plus-circle"></i> Novo Produto
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="nome" class="form-label">Nome do Produto</label>
+                        <input type="text" class="form-control" id="nome" name="nome" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="preco" class="form-label">Preço de venda (R$)</label>
+                        <div class="input-group">
+                            <span class="input-group-text">R$</span>
+                            <input type="text" class="form-control" id="preco" name="preco" placeholder="0,00" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="custo_fabricacao" class="form-label">Custo do produto (R$)</label>
+                        <div class="input-group">
+                            <span class="input-group-text">R$</span>
+                            <input type="text" class="form-control" id="custo_fabricacao" name="custo_fabricacao" placeholder="0,00" value="0,00">
+                        </div>
+                        <small class="text-muted">Custo para produzir uma unidade (opcional)</small>
+                    </div>
+                    <div class="mb-3">
+                        <label for="quantidade" class="form-label">Quantidade em Estoque</label>
+                        <input type="number" class="form-control" id="quantidade" name="quantidade" min="0" value="0" required>
+                        <small class="text-muted">Digite a quantidade disponível para venda</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i> Cadastrar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Editar Produto -->
+<div class="modal fade" id="modalEditarProdutoAdmin" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-pencil"></i> Editar Produto
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="formEditarProdutoAdmin">
+                <input type="hidden" id="editar-produto-id-admin" name="produto_id">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="editar-produto-nome-admin" class="form-label">Nome do Produto</label>
+                        <input type="text" class="form-control" id="editar-produto-nome-admin" name="nome" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editar-produto-preco-admin" class="form-label">Preço de venda (R$)</label>
+                        <div class="input-group">
+                            <span class="input-group-text">R$</span>
+                            <input type="text" class="form-control" id="editar-produto-preco-admin" name="preco" placeholder="0,00" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editar-produto-custo-fabricacao-admin" class="form-label">Custo do produto (R$)</label>
+                        <div class="input-group">
+                            <span class="input-group-text">R$</span>
+                            <input type="text" class="form-control" id="editar-produto-custo-fabricacao-admin" name="custo_fabricacao" placeholder="0,00">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editar-produto-quantidade-admin" class="form-label">Quantidade em Estoque</label>
+                        <input type="number" class="form-control" id="editar-produto-quantidade-admin" name="quantidade" min="0" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i> Salvar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/admin_produtos.js') }}"></script>
+{% endblock %}
+

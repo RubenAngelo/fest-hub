@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}FestHub - {{ 'Novo evento' if modo == 'novo' else 'Editar evento' }}{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h1 class="h3 mb-1">
+                <i class="bi bi-calendar3-event text-success me-2"></i>
+                {{ 'Novo evento' if modo == 'novo' else 'Editar evento' }}
+            </h1>
+            <p class="text-muted mb-0 small">
+                Configure as informações principais e o visual do evento no FestHub.
+            </p>
+        </div>
+        <div>
+            <a href="{{ url_for('super_eventos') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left"></i> Voltar para lista
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-4">
+                <p class="text-muted small mb-3 fw-semibold">{{ 'Novo evento' if modo == 'novo' else 'Editar evento' }}</p>
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Nome do evento</label>
+                        <input type="text"
+                               name="nome"
+                               class="form-control"
+                               required
+                               value="{{ evento.nome if evento else '' }}"
+                               placeholder="Ex: Conferência Jovem 2026">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Slug</label>
+                        <input type="text"
+                               name="slug"
+                               class="form-control"
+                               required
+                               value="{{ evento.slug if evento else '' }}"
+                               placeholder="Ex: festa-da-fazenda-2026">
+                        <div class="form-text">
+                            Usado em URLs amigáveis e integrações. Letras minúsculas, sem espaços.
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Domínio / Subdomínio (opcional)</label>
+                        <input type="text"
+                               name="dominio"
+                               class="form-control"
+                               value="{{ evento.dominio if evento else '' }}"
+                               placeholder="Ex: fazenda2026.seudominio.com">
+                        <div class="form-text">
+                            Quando configurado, acessos por este domínio cairão direto neste evento.
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Descrição (opcional)</label>
+                        <textarea name="descricao"
+                                  class="form-control"
+                                  rows="3"
+                                  placeholder="Breve descrição do evento.">{{ evento.descricao if evento else '' }}</textarea>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <h5 class="mb-3">Identidade visual</h5>
+
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label class="form-label">Cor primária</label>
+                            <input type="color"
+                                   name="cor_primaria"
+                                   class="form-control form-control-color"
+                                   value="{{ evento.cor_primaria if evento and evento.cor_primaria else '#10B981' }}">
+                            <div class="form-text">Botões, destaques principais.</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label">Cor secundária</label>
+                            <input type="color"
+                                   name="cor_secundaria"
+                                   class="form-control form-control-color"
+                                   value="{{ evento.cor_secundaria if evento and evento.cor_secundaria else '#FFFFFF' }}">
+                            <div class="form-text">Fundos, detalhes.</div>
+                        </div>
+                    </div>
+
+                    {% if modo == 'editar' %}
+                    <div class="form-check form-switch mt-4">
+                        <input class="form-check-input"
+                               type="checkbox"
+                               id="ativo"
+                               name="ativo"
+                               {% if not evento or evento.ativo %}checked{% endif %}>
+                        <label class="form-check-label" for="ativo">Evento ativo</label>
+                    </div>
+                    {% endif %}
+
+                    <div class="mt-4 d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('super_eventos') }}" class="btn btn-outline-secondary">
+                            Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-lg me-1"></i>
+                            Salvar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm relatorio-card mb-3">
+            <div class="card-body p-3">
+                <p class="text-muted small mb-2 fw-semibold">Preview rápido</p>
+                <div class="p-3 rounded-3 bg-primary bg-opacity-10 border border-primary border-opacity-25">
+                    <div class="d-flex align-items-center mb-2">
+                        <div class="rounded-circle bg-primary bg-opacity-25 d-flex align-items-center justify-content-center text-primary"
+                             style="width: 40px; height: 40px;">
+                            <i class="bi bi-lightning-charge-fill"></i>
+                        </div>
+                        <div class="ms-3">
+                            <div class="small text-muted">Evento</div>
+                            <div class="fw-semibold text-dark">
+                                {{ evento.nome if evento else 'Nome do evento' }}
+                            </div>
+                        </div>
+                    </div>
+                    <p class="small text-muted mb-0">
+                        As cores selecionadas serão usadas na navbar, botões e destaques da interface.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-3">
+                <p class="text-muted small mb-2 fw-semibold">Dicas de uso</p>
+                <ul class="small text-muted mb-0 ps-3">
+                    <li>Mantenha o slug curto e fácil de lembrar.</li>
+                    <li>Use cores com bom contraste para leitura.</li>
+                    <li>Domínios customizados podem ser configurados no DNS apontando para o FestHub.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}Novo evento - MyEventHub{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h1 class="h3 mb-1">
+                <i class="bi bi-magic text-success me-2"></i>
+                Criar novo evento
+            </h1>
+            <p class="text-muted mb-0 small">Configure nome, visual e regras de crédito do seu evento.</p>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-lg mb-4">
+            <div class="card-body">
+                <!-- Progress bar simples -->
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small text-muted">Passo <span id="wizard-step-atual">1</span> de 3</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div id="wizard-progress" class="progress-bar bg-success" role="progressbar" style="width: 33%;"></div>
+                    </div>
+                </div>
+
+                <form method="POST" enctype="multipart/form-data" id="eventoWizardForm">
+                    <!-- Passo 1: informações básicas -->
+                    <div class="wizard-step" data-step="1">
+                        <h5 class="mb-3">Informações básicas</h5>
+                        <div class="mb-3">
+                            <label class="form-label">Nome do evento</label>
+                            <input type="text" name="nome" id="nome" class="form-control" required
+                                   placeholder="Ex.: Conferência Jovem 2026"
+                                   value="{{ request.form.get('nome', '') }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Descrição</label>
+                            <textarea name="descricao" class="form-control" rows="3"
+                                      placeholder="Descreva rapidamente o objetivo do evento">{{ request.form.get('descricao', '') }}</textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Data de início</label>
+                                <input type="date" name="data_inicio" class="form-control"
+                                       value="{{ request.form.get('data_inicio', '') }}">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Data de término</label>
+                                <input type="date" name="data_fim" class="form-control"
+                                       value="{{ request.form.get('data_fim', '') }}">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Slug (endereço curto)</label>
+                            <input type="text" name="slug" id="slug" class="form-control"
+                                   placeholder="ex.: conferencia-jovem-2026"
+                                   value="{{ request.form.get('slug', '') }}">
+                            <small class="text-muted">Usado em links e integrações. Pode ser gerado automaticamente a partir do nome.</small>
+                        </div>
+                    </div>
+
+                    <!-- Passo 2: visual -->
+                    <div class="wizard-step d-none" data-step="2">
+                        <h5 class="mb-3">Personalização visual</h5>
+                        <div class="mb-3">
+                            <label class="form-label">Logo do evento (opcional)</label>
+                            <input type="file" name="logo" class="form-control" accept=".png,.jpg,.jpeg,.svg">
+                            <small class="text-muted d-block mt-1">Formatos: PNG, JPG ou SVG. Tamanho máximo: 2 MB.</small>
+                        </div>
+                        <p class="text-muted small mb-0">
+                            A identidade visual do painel é padronizada com a identidade do MyEventHub. Logos do evento podem ser usadas em crachás e materiais visuais.
+                        </p>
+                    </div>
+
+                    <!-- Passo 3: regras -->
+                    <div class="wizard-step d-none" data-step="3">
+                        <h5 class="mb-3">Configurações do evento</h5>
+                        <div class="mb-3">
+                            <label class="form-label">Limite de crédito percentual</label>
+                            <div class="input-group">
+                                <input type="number" name="limite_credito_percentual" class="form-control" min="50" max="300" step="1"
+                                       value="{{ request.form.get('limite_credito_percentual', '110') }}">
+                                <span class="input-group-text">%</span>
+                            </div>
+                            <small class="text-muted">Regra padrão: 110% do valor total em produtos disponíveis.</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Domínio personalizado (opcional)</label>
+                            <input type="text" name="dominio" class="form-control"
+                                   placeholder="ex.: eventos.suamarca.com.br"
+                                   value="{{ request.form.get('dominio', '') }}">
+                            <small class="text-muted">Use apenas se for apontar um domínio próprio para este evento.</small>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-4">
+                        <button type="button" class="btn btn-outline-secondary" id="wizard-prev" disabled>
+                            <i class="bi bi-arrow-left me-1"></i>
+                            Voltar
+                        </button>
+                        <button type="button" class="btn btn-primary" id="wizard-next">
+                            Próximo
+                            <i class="bi bi-arrow-right ms-1"></i>
+                        </button>
+                        <button type="submit" class="btn btn-success d-none" id="wizard-submit">
+                            <i class="bi bi-check-circle me-1"></i>
+                            Criar evento
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-lg mb-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    <i class="bi bi-eye me-1 text-success"></i>
+                    Preview do evento
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="preview-card" class="p-3 rounded" style="background: var(--primary-lighter); border: 1px solid var(--primary-color);">
+                    <h5 id="preview-nome" class="mb-1">Nome do evento</h5>
+                    <p id="preview-descricao" class="text-muted small mb-2">A descrição do evento aparecerá aqui.</p>
+                    <span class="badge bg-success mb-2">Créditos digitais com MyEventHub</span>
+                    <div class="small text-muted">
+                        <i class="bi bi-palette me-1"></i>
+                        <span id="preview-cores">Cor primária: #10B981</span>
+                    </div>
+                    <div class="small text-muted">
+                        <i class="bi bi-percent me-1"></i>
+                        <span id="preview-limite">Limite de crédito: 110%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    let step = 1;
+    const totalSteps = 3;
+    const stepElems = document.querySelectorAll('.wizard-step');
+    const progress = document.getElementById('wizard-progress');
+    const stepAtual = document.getElementById('wizard-step-atual');
+    const prevBtn = document.getElementById('wizard-prev');
+    const nextBtn = document.getElementById('wizard-next');
+    const submitBtn = document.getElementById('wizard-submit');
+
+    function updateStep() {
+        stepElems.forEach(el => {
+            el.classList.toggle('d-none', parseInt(el.dataset.step) !== step);
+        });
+        const pct = (step / totalSteps) * 100;
+        progress.style.width = pct + '%';
+        stepAtual.textContent = step.toString();
+        prevBtn.disabled = step === 1;
+        nextBtn.classList.toggle('d-none', step === totalSteps);
+        submitBtn.classList.toggle('d-none', step !== totalSteps);
+    }
+
+    nextBtn.addEventListener('click', function () {
+        if (step < totalSteps) {
+            step++;
+            updateStep();
+        }
+    });
+
+    prevBtn.addEventListener('click', function () {
+        if (step > 1) {
+            step--;
+            updateStep();
+        }
+    });
+
+    // Preview dinâmico simples
+    const nomeInput = document.getElementById('nome');
+    const descricaoInput = document.querySelector('textarea[name="descricao"]');
+    const corPrimariaInput = document.getElementById('cor_primaria');
+    const limiteInput = document.querySelector('input[name="limite_credito_percentual"]');
+
+    function updatePreview() {
+        const nome = nomeInput.value.trim() || 'Nome do evento';
+        const desc = descricaoInput.value.trim() || 'A descrição do evento aparecerá aqui.';
+        const cor = corPrimariaInput.value || '#10B981';
+        const limite = limiteInput.value || '110';
+        document.getElementById('preview-nome').textContent = nome;
+        document.getElementById('preview-descricao').textContent = desc;
+        document.getElementById('preview-cores').textContent = 'Cor primária: ' + cor;
+        document.getElementById('preview-limite').textContent = 'Limite de crédito: ' + limite + '%';
+    }
+
+    [nomeInput, descricaoInput, corPrimariaInput, limiteInput].forEach(el => {
+        if (el) {
+            el.addEventListener('input', updatePreview);
+        }
+    });
+
+    updatePreview();
+    updateStep();
+});
+</script>
+{% endblock %}
+{% endblock %}
+

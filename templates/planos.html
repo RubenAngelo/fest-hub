@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Escolha seu plano - MyEventHub{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="text-center mb-5">
+        <h1 class="h2 fw-bold">Escolha seu plano</h1>
+        <p class="text-muted">Comece grátis, expanda conforme crescer.</p>
+    </div>
+
+    <div class="row g-4 justify-content-center">
+        {% for plano in planos %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm {% if plano.destaque %}border-success border-2{% endif %}">
+                {% if plano.destaque %}
+                <div class="card-header bg-success text-white text-center py-2">
+                    <small class="fw-bold"><i class="bi bi-star-fill me-1"></i> Popular</small>
+                </div>
+                {% endif %}
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title fw-bold">{{ plano.nome }}</h5>
+                    <p class="text-muted small mb-3">{{ plano.descricao or '' }}</p>
+                    <div class="mb-3">
+                        {% if plano.preco is defined and plano.preco is not none and plano.preco|float > 0 %}
+                        <span class="fs-3 fw-bold">R$ {{ "%.2f"|format(plano.preco|float) }}</span>
+                        <span class="text-muted">/mês</span>
+                        {% else %}
+                        <span class="fs-3 fw-bold text-success">Grátis</span>
+                        {% endif %}
+                    </div>
+                    <ul class="list-unstyled small mb-4">
+                        <li class="mb-2"><i class="bi bi-check2 text-success me-2"></i>{{ plano.max_eventos }} evento{% if plano.max_eventos != 1 %}s{% endif %}</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-success me-2"></i>{{ plano.max_crachas }} crachás</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-success me-2"></i>{{ plano.max_usuarios }} usuários</li>
+                        {% if plano.nome == 'Enterprise' %}
+                        <li class="mb-2"><i class="bi bi-check2 text-success me-2"></i>Suporte prioritário</li>
+                        {% endif %}
+                    </ul>
+                    <form method="post" action="{{ url_for('planos') }}" class="mt-auto">
+                        <input type="hidden" name="plano_id" value="{{ plano.id }}">
+                        <button type="submit" class="btn {% if plano.destaque %}btn-success{% else %}btn-outline-success{% endif %} w-100">
+                            Escolher
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <p class="text-center text-muted small mt-4">
+        MVP: todos os planos estão liberados para uso. A cobrança será ativada em versões futuras.
+    </p>
+</div>
+{% endblock %}

@@ -1,0 +1,822 @@
+{% extends "base.html" %}
+
+{% block title %}{% if relatorios_financeiro %}Relatórios - Financeiro{% else %}Relatórios - Admin{% endif %} - MyEventHub{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chart-container {
+        position: relative;
+        height: 300px;
+    }
+    .barraca-row {
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+    .barraca-row:hover {
+        background-color: #f8f9fa;
+    }
+    .btn-expandir {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+    }
+    .btn-expandir i {
+        transition: transform 0.3s;
+    }
+    .table thead th {
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 0.5px;
+        border-bottom: 2px solid #dee2e6;
+    }
+    .table tbody tr.barraca-row td {
+        vertical-align: middle;
+        padding: 1rem 0.75rem;
+    }
+    .collapse.show {
+        display: table-row !important;
+    }
+    .collapse:not(.show) {
+        display: none;
+    }
+    tr.collapse td {
+        padding: 0 !important;
+    }
+    @media (max-width: 768px) {
+        .table-responsive {
+            font-size: 0.875rem;
+        }
+        .table thead th,
+        .table tbody td {
+            padding: 0.5rem 0.25rem;
+        }
+        .btn-expandir {
+            width: 28px;
+            height: 28px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <h1 class="mb-0">
+                <i class="bi bi-graph-up text-primary"></i> Relatórios e Estatísticas
+            </h1>
+            <a href="{{ url_for('admin_exportar_relatorio') }}" class="btn btn-success btn-lg">
+                <i class="bi bi-download"></i> Baixar Relatório
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Tabs para navegação -->
+<ul class="nav nav-tabs mb-4" id="relatoriosTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="visao-geral-tab" data-bs-toggle="tab" data-bs-target="#visao-geral" type="button" role="tab" aria-controls="visao-geral" aria-selected="true">
+            <i class="bi bi-graph-up me-2"></i> Visão Geral
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="barracas-tab" data-bs-toggle="tab" data-bs-target="#barracas" type="button" role="tab" aria-controls="barracas" aria-selected="false">
+            <i class="bi bi-shop me-2"></i> Detalhes por Barraca
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="relatoriosTabContent">
+    <!-- Tab Visão Geral -->
+    <div class="tab-pane fade show active" id="visao-geral" role="tabpanel" aria-labelledby="visao-geral-tab">
+
+<!-- Resumo -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card dashboard-stat-card dashboard-stat-card--primary h-100">
+            <div class="card-body py-3">
+                <div class="stat-value small">{{ total_clientes }}</div>
+                <div class="stat-label">Clientes</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card dashboard-stat-card dashboard-stat-card--info h-100">
+            <div class="card-body py-3">
+                <div class="stat-value small">{{ total_barracas }}</div>
+                <div class="stat-label">Barracas</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card dashboard-stat-card dashboard-stat-card--success h-100">
+            <div class="card-body py-3">
+                <div class="stat-value small">R$ {{ total_arrecadado|formatar_moeda }}</div>
+                <div class="stat-label">Arrecadado</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card dashboard-stat-card dashboard-stat-card--warning h-100">
+            <div class="card-body py-3">
+                <div class="stat-value small">R$ {{ total_usado|formatar_moeda }}</div>
+                <div class="stat-label">Usado</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Estatísticas Adicionais -->
+<div class="row g-3 mb-4">
+    <div class="col-4">
+        <div class="card dashboard-stat-card dashboard-stat-card--primary h-100">
+            <div class="card-body py-3">
+                <div class="stat-value small">{{ total_creditos_vendidos }}</div>
+                <div class="stat-label">Créditos vendidos</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="card dashboard-stat-card dashboard-stat-card--success h-100">
+            <div class="card-body py-3">
+                <div class="stat-value small">{{ clientes_com_saldo }}</div>
+                <div class="stat-label">Com saldo</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-4">
+        <div class="card dashboard-stat-card dashboard-stat-card--info h-100">
+            <div class="card-body py-3">
+                <div class="stat-value small">R$ {{ "%.2f"|format(media_venda) }}</div>
+                <div class="stat-label">Média/venda</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Estatísticas rápidas (no topo, padronizado) -->
+<div class="row g-4 mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-3">
+                <p class="text-muted small mb-2 fw-semibold">Estatísticas rápidas</p>
+                <div class="row g-2 small">
+                    <div class="col-md-3">Clientes com saldo: <strong>{{ clientes_com_saldo }}</strong></div>
+                    <div class="col-md-3">Clientes sem saldo: <strong>{{ clientes_sem_saldo }}</strong></div>
+                    {% if produto_mais_caro %}
+                    <div class="col-md-3">Maior venda: <strong>R$ {{ "%.2f"|format(produto_mais_caro['valor']) }}</strong> ({{ produto_mais_caro['nome'] }})</div>
+                    {% endif %}
+                    <div class="col-md-3">Taxa de uso: <strong>{% if total_arrecadado > 0 %}{{ "%.1f"|format((total_usado / total_arrecadado) * 100) }}%{% else %}0%{% endif %}</strong></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Vendas por Barraca -->
+<div class="row g-4 mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-3">
+                <p class="text-muted small mb-2 fw-semibold">Vendas por Barraca</p>
+                {% if vendas_por_barraca %}
+                    <div class="table-responsive d-none d-md-block">
+                        <table class="table table-sm table-hover mb-0 relatorio-tabela">
+                            <thead><tr><th>Barraca</th><th class="text-end">Total</th></tr></thead>
+                            <tbody>
+                                {% for barraca, total, quantidade in vendas_por_barraca %}
+                                <tr><td>{{ barraca }}</td><td class="text-end">R$ {{ "%.2f"|format(total) }}</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="d-md-none">
+                        {% for barraca, total, quantidade in vendas_por_barraca %}
+                        <div class="d-flex justify-content-between py-2 border-bottom">
+                            <span>{{ barraca }}</span><span class="fw-medium">R$ {{ "%.2f"|format(total) }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted mb-0 small">Nenhuma venda registrada.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top Produtos e Top Clientes -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-3">
+                <p class="text-muted small mb-2 fw-semibold">Top 10 Produtos</p>
+                {% if top_produtos %}
+                    <div class="table-responsive d-none d-md-block">
+                        <table class="table table-sm table-hover mb-0 relatorio-tabela">
+                            <thead><tr><th>#</th><th>Produto</th><th>Barraca</th><th class="text-end">Qtd</th><th class="text-end">Total</th></tr></thead>
+                            <tbody>
+                                {% for produto in top_produtos %}
+                                <tr>
+                                    <td class="text-muted">{{ loop.index }}</td>
+                                    <td>{{ produto['nome'] }}</td>
+                                    <td class="text-muted small">{{ produto['barraca'] }}</td>
+                                    <td class="text-end">{{ produto['quantidade_vendida'] }}</td>
+                                    <td class="text-end">R$ {{ "%.2f"|format(produto['total']) }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="d-md-none">
+                        {% for produto in top_produtos %}
+                        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                            <span>{{ loop.index }}. {{ produto['nome'] }}</span><span>R$ {{ "%.2f"|format(produto['total']) }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted mb-0 small">Nenhum produto vendido.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-3">
+                <p class="text-muted small mb-2 fw-semibold">Top 10 Clientes</p>
+                {% if top_clientes %}
+                    <div class="table-responsive d-none d-md-block">
+                        <table class="table table-sm table-hover mb-0 relatorio-tabela">
+                            <thead><tr><th>#</th><th>Cliente</th><th class="text-end">Compras</th><th class="text-end">Total</th><th class="text-end">Saldo</th></tr></thead>
+                            <tbody>
+                                {% for cliente in top_clientes %}
+                                <tr>
+                                    <td class="text-muted">{{ loop.index }}</td>
+                                    <td>{{ cliente['nome'] }}</td>
+                                    <td class="text-end">{{ cliente['quantidade_compras'] }}</td>
+                                    <td class="text-end">R$ {{ "%.2f"|format(cliente['total_gasto']) }}</td>
+                                    <td class="text-end">R$ {{ "%.2f"|format(cliente['saldo']) }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="d-md-none">
+                        {% for cliente in top_clientes %}
+                        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                            <span>{{ loop.index }}. {{ cliente['nome'] }}</span><span>R$ {{ "%.2f"|format(cliente['total_gasto']) }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted mb-0 small">Nenhum cliente com compras.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Vendas por Dia (Últimos 7 dias) -->
+{% if vendas_por_dia %}
+<div class="row g-4 mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-3">
+                <p class="text-muted small mb-2 fw-semibold">Últimos 7 dias</p>
+                <div class="table-responsive d-none d-md-block">
+                    <table class="table table-sm table-hover mb-0 relatorio-tabela">
+                        <thead><tr><th>Data</th><th class="text-end">Vendas</th><th class="text-end">Total</th></tr></thead>
+                        <tbody>
+                            {% for venda_dia in vendas_por_dia %}
+                            <tr>
+                                <td>{{ venda_dia['data'] }}</td>
+                                <td class="text-end">{{ venda_dia['quantidade'] }}</td>
+                                <td class="text-end">R$ {{ "%.2f"|format(venda_dia['total']) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="d-md-none">
+                    {% for venda_dia in vendas_por_dia %}
+                    <div class="d-flex justify-content-between py-2 border-bottom">
+                        <span>{{ venda_dia['data'] }}</span>
+                        <span>R$ {{ "%.2f"|format(venda_dia['total']) }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+    </div>
+    
+    <!-- Tab Detalhes por Barraca -->
+    <div class="tab-pane fade" id="barracas" role="tabpanel" aria-labelledby="barracas-tab">
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="input-group mb-3">
+                    <span class="input-group-text">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" class="form-control" id="busca-barracas" placeholder="Buscar barraca...">
+                    <button class="btn btn-outline-secondary" type="button" id="limpar-busca-barracas">
+                        <i class="bi bi-x-circle"></i> Limpar
+                    </button>
+                </div>
+                <p class="text-muted mb-3">
+                    <span id="contador-barracas">{{ barracas_detalhadas|length }}</span> barraca(s) encontrada(s)
+                </p>
+            </div>
+        </div>
+        
+        {% if barracas_detalhadas %}
+        <div class="card border-0 shadow-sm relatorio-card mb-4">
+            <div class="card-body p-3">
+                <p class="text-muted small mb-2 fw-semibold">Detalhes por Barraca</p>
+                <div class="table-responsive d-none d-md-block" id="barracas-container">
+                    <table class="table table-sm table-hover align-middle mb-0 relatorio-tabela">
+                        <thead>
+                            <tr>
+                                <th style="width: 40px;"></th>
+                                <th>Barraca</th>
+                                <th class="text-end">Total</th>
+                                <th class="text-end">Ticket médio</th>
+                                <th class="text-end">Vendas</th>
+                                <th class="text-end">Clientes</th>
+                                <th class="text-end">Produtos</th>
+                                <th class="text-center" style="width: 80px;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for dados in barracas_detalhadas %}
+                            <tr class="barraca-row barraca-card" data-barraca-nome="{{ dados.barraca.nome|lower }}" data-barraca-id="{{ dados.barraca.id }}">
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary btn-expandir" type="button" data-bs-toggle="collapse" data-bs-target="#detalhes-{{ dados.barraca.id }}" aria-expanded="false">
+                                        <i class="bi bi-chevron-down"></i>
+                                    </button>
+                                </td>
+                                <td>{{ dados.barraca.nome }}</td>
+                                <td class="text-end">R$ {{ "%.2f"|format(dados.total_vendas) }}</td>
+                                <td class="text-end">R$ {{ "%.2f"|format(dados.ticket_medio) }}</td>
+                                <td class="text-end">{{ dados.quantidade_vendas }}</td>
+                                <td class="text-end">{{ dados.clientes_unicos }}</td>
+                                <td class="text-end">{{ dados.total_produtos }}</td>
+                                <td class="text-center">
+                                    <a href="{{ url_for('admin_produtos_barraca', barraca_id=dados.barraca.id) }}" class="btn btn-sm btn-outline-primary" title="Ver Produtos">
+                                        <i class="bi bi-box"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                    <tr class="collapse" id="detalhes-{{ dados.barraca.id }}">
+                        <td colspan="8" class="p-0">
+                            <div class="p-4 bg-light border-top">
+                                <div class="row g-4">
+                                    <!-- Cards de Estatísticas Detalhadas -->
+                                    <div class="col-12 col-md-6 col-lg-3">
+                                        <div class="card border-primary h-100" style="background: white;">
+                                            <div class="card-body text-center p-3">
+                                                <i class="bi bi-cash-coin text-primary fs-4"></i>
+                                                <h6 class="mt-2 mb-0 fw-bold text-dark">Total Vendas</h6>
+                                                <p class="mb-0 text-primary fw-bold">R$ {{ "%.2f"|format(dados.total_vendas) }}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-md-6 col-lg-3">
+                                        <div class="card border-success h-100" style="background: white;">
+                                            <div class="card-body text-center p-3">
+                                                <i class="bi bi-receipt text-success fs-4"></i>
+                                                <h6 class="mt-2 mb-0 fw-bold text-dark">Ticket Médio</h6>
+                                                <p class="mb-0 text-success fw-bold">R$ {{ "%.2f"|format(dados.ticket_medio) }}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-md-6 col-lg-3">
+                                        <div class="card border-info h-100" style="background: white;">
+                                            <div class="card-body text-center p-3">
+                                                <i class="bi bi-people text-info fs-4"></i>
+                                                <h6 class="mt-2 mb-0 fw-bold text-dark">Clientes Únicos</h6>
+                                                <p class="mb-0 text-info fw-bold">{{ dados.clientes_unicos }}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-md-6 col-lg-3">
+                                        <div class="card border-warning h-100" style="background: white;">
+                                            <div class="card-body text-center p-3">
+                                                <i class="bi bi-box text-warning fs-4"></i>
+                                                <h6 class="mt-2 mb-0 fw-bold text-dark">Produtos</h6>
+                                                <p class="mb-0 text-warning fw-bold">{{ dados.total_produtos }}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Status de Estoque -->
+                                    <div class="col-12">
+                                        <div class="card border-0 shadow-sm">
+                                            <div class="card-body">
+                                                <h6 class="fw-bold mb-3">
+                                                    <i class="bi bi-box-seam text-primary me-2"></i> Status de Estoque
+                                                </h6>
+                                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                                    <small class="text-muted fw-semibold">Distribuição:</small>
+                                                    <div>
+                                                        {% if dados.produtos_com_estoque > 0 %}
+                                                            <span class="badge bg-success me-1">{{ dados.produtos_com_estoque }} com estoque</span>
+                                                        {% endif %}
+                                                        {% if dados.produtos_sem_estoque > 0 %}
+                                                            <span class="badge bg-danger">{{ dados.produtos_sem_estoque }} sem estoque</span>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                                <div class="progress" style="height: 10px;">
+                                                    {% if dados.total_produtos > 0 %}
+                                                        {% set percentual_estoque = (dados.produtos_com_estoque / dados.total_produtos * 100) %}
+                                                        <div class="progress-bar bg-success" role="progressbar" style="width: {{ percentual_estoque }}%"></div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Top Produtos -->
+                                    {% if dados.top_produtos %}
+                                    <div class="col-12 col-lg-6">
+                                        <div class="card border-0 shadow-sm h-100">
+                                            <div class="card-body">
+                                                <h6 class="fw-bold mb-3">
+                                                    <i class="bi bi-trophy text-warning me-2"></i> Top 5 Produtos
+                                                </h6>
+                                                <div class="list-group list-group-flush">
+                                                    {% for produto in dados.top_produtos %}
+                                                    <div class="list-group-item px-0 py-2 border-0 border-bottom">
+                                                        <div class="d-flex justify-content-between align-items-center">
+                                                            <div>
+                                                                <strong class="text-dark">{{ produto.nome }}</strong>
+                                                                <br>
+                                                                <small class="text-muted">{{ produto.quantidade_vendida }}x vendido(s)</small>
+                                                            </div>
+                                                            <span class="badge bg-success">R$ {{ "%.2f"|format(produto.total) }}</span>
+                                                        </div>
+                                                    </div>
+                                                    {% endfor %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    <!-- Vendas por Dia (Últimos 7 dias) -->
+                                    <div class="col-12 {% if dados.top_produtos %}col-lg-6{% endif %}">
+                                        <div class="card border-0 shadow-sm h-100">
+                                            <div class="card-body">
+                                                <h6 class="fw-bold mb-3">
+                                                    <i class="bi bi-calendar-week text-primary me-2"></i> Últimos 7 Dias
+                                                </h6>
+                                                {% if dados.vendas_por_dia %}
+                                                <div class="table-responsive">
+                                                    <table class="table table-sm table-hover mb-0">
+                                                        <thead>
+                                                            <tr>
+                                                                <th>Data</th>
+                                                                <th class="text-center">Vendas</th>
+                                                                <th class="text-end">Total</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            {% for venda_dia in dados.vendas_por_dia %}
+                                                            <tr>
+                                                                <td><small>{{ venda_dia.data }}</small></td>
+                                                                <td class="text-center">
+                                                                    <span class="badge bg-primary">{{ venda_dia.quantidade }}</span>
+                                                                </td>
+                                                                <td class="text-end">
+                                                                    <small class="fw-semibold text-success">R$ {{ "%.2f"|format(venda_dia.total) }}</small>
+                                                                </td>
+                                                            </tr>
+                                                            {% endfor %}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                                {% else %}
+                                                <div class="text-center py-3">
+                                                    <i class="bi bi-inbox text-muted fs-4"></i>
+                                                    <p class="text-muted mb-0 mt-2">Nenhuma venda nos últimos 7 dias</p>
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Versão Mobile (Cards) -->
+        <div class="d-md-none" id="barracas-container-mobile">
+            {% for dados in barracas_detalhadas %}
+            <div class="table-card mb-3 barraca-card" data-barraca-nome="{{ dados.barraca.nome|lower }}" data-barraca-id="{{ dados.barraca.id }}">
+                <div class="table-card-header">
+                    <h6 class="table-card-title">
+                        <i class="bi bi-shop text-primary me-2"></i>{{ dados.barraca.nome }}
+                    </h6>
+                    <a href="{{ url_for('admin_produtos_barraca', barraca_id=dados.barraca.id) }}" class="btn btn-sm btn-outline-primary" title="Ver Produtos">
+                        <i class="bi bi-box"></i>
+                    </a>
+                </div>
+                <div class="table-card-body">
+                    <div class="table-card-row">
+                        <span class="table-card-label">Total Vendas</span>
+                        <span class="table-card-value fw-bold text-primary">R$ {{ "%.2f"|format(dados.total_vendas) }}</span>
+                    </div>
+                    <div class="table-card-row">
+                        <span class="table-card-label">Ticket Médio</span>
+                        <span class="table-card-value fw-bold text-success">R$ {{ "%.2f"|format(dados.ticket_medio) }}</span>
+                    </div>
+                    <div class="table-card-row">
+                        <span class="table-card-label">Qtd. Vendas</span>
+                        <span class="table-card-value">{{ dados.quantidade_vendas }}</span>
+                    </div>
+                    <div class="table-card-row">
+                        <span class="table-card-label">Clientes</span>
+                        <span class="table-card-value">{{ dados.clientes_unicos }}</span>
+                    </div>
+                    <div class="table-card-row">
+                        <span class="table-card-label">Produtos</span>
+                        <span class="table-card-value">{{ dados.total_produtos }}</span>
+                    </div>
+                </div>
+                <!-- Detalhes expandíveis no mobile -->
+                <div class="table-card-actions">
+                    <button class="btn btn-sm btn-outline-primary w-100" type="button" data-bs-toggle="collapse" data-bs-target="#detalhes-mobile-{{ dados.barraca.id }}" aria-expanded="false">
+                        <i class="bi bi-chevron-down me-2"></i> Ver Detalhes
+                    </button>
+                </div>
+                <div class="collapse" id="detalhes-mobile-{{ dados.barraca.id }}">
+                    <div class="p-3 bg-light border-top">
+                        <div class="row g-3">
+                            <!-- Cards de Estatísticas Detalhadas -->
+                            <div class="col-6">
+                                <div class="card border-primary h-100" style="background: white;">
+                                    <div class="card-body text-center p-2">
+                                        <i class="bi bi-cash-coin text-primary"></i>
+                                        <h6 class="mt-1 mb-0 fw-bold text-dark" style="font-size: 0.75rem;">Total Vendas</h6>
+                                        <p class="mb-0 text-primary fw-bold" style="font-size: 0.85rem;">R$ {{ "%.2f"|format(dados.total_vendas) }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="card border-success h-100" style="background: white;">
+                                    <div class="card-body text-center p-2">
+                                        <i class="bi bi-receipt text-success"></i>
+                                        <h6 class="mt-1 mb-0 fw-bold text-dark" style="font-size: 0.75rem;">Ticket Médio</h6>
+                                        <p class="mb-0 text-success fw-bold" style="font-size: 0.85rem;">R$ {{ "%.2f"|format(dados.ticket_medio) }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="card border-info h-100" style="background: white;">
+                                    <div class="card-body text-center p-2">
+                                        <i class="bi bi-people text-info"></i>
+                                        <h6 class="mt-1 mb-0 fw-bold text-dark" style="font-size: 0.75rem;">Clientes</h6>
+                                        <p class="mb-0 text-info fw-bold" style="font-size: 0.85rem;">{{ dados.clientes_unicos }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="card border-warning h-100" style="background: white;">
+                                    <div class="card-body text-center p-2">
+                                        <i class="bi bi-box text-warning"></i>
+                                        <h6 class="mt-1 mb-0 fw-bold text-dark" style="font-size: 0.75rem;">Produtos</h6>
+                                        <p class="mb-0 text-warning fw-bold" style="font-size: 0.85rem;">{{ dados.total_produtos }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Status de Estoque -->
+                            <div class="col-12">
+                                <div class="card border-0 shadow-sm">
+                                    <div class="card-body p-2">
+                                        <h6 class="fw-bold mb-2" style="font-size: 0.85rem;">
+                                            <i class="bi bi-box-seam text-primary me-2"></i> Status de Estoque
+                                        </h6>
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <small class="text-muted fw-semibold" style="font-size: 0.75rem;">Distribuição:</small>
+                                            <div>
+                                                {% if dados.produtos_com_estoque > 0 %}
+                                                    <span class="badge bg-success me-1" style="font-size: 0.7rem;">{{ dados.produtos_com_estoque }} com estoque</span>
+                                                {% endif %}
+                                                {% if dados.produtos_sem_estoque > 0 %}
+                                                    <span class="badge bg-danger" style="font-size: 0.7rem;">{{ dados.produtos_sem_estoque }} sem estoque</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        <div class="progress" style="height: 8px;">
+                                            {% if dados.total_produtos > 0 %}
+                                                {% set percentual_estoque = (dados.produtos_com_estoque / dados.total_produtos * 100) %}
+                                                <div class="progress-bar bg-success" role="progressbar" style="width: {{ percentual_estoque }}%"></div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Top Produtos -->
+                            {% if dados.top_produtos %}
+                            <div class="col-12">
+                                <div class="card border-0 shadow-sm">
+                                    <div class="card-body p-2">
+                                        <h6 class="fw-bold mb-2" style="font-size: 0.85rem;">
+                                            <i class="bi bi-trophy text-warning me-2"></i> Top 5 Produtos
+                                        </h6>
+                                        <div class="list-group list-group-flush">
+                                            {% for produto in dados.top_produtos %}
+                                            <div class="list-group-item px-0 py-1 border-0 border-bottom">
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <div>
+                                                        <strong class="text-dark" style="font-size: 0.8rem;">{{ produto.nome }}</strong>
+                                                        <br>
+                                                        <small class="text-muted" style="font-size: 0.7rem;">{{ produto.quantidade_vendida }}x vendido(s)</small>
+                                                    </div>
+                                                    <span class="badge bg-success" style="font-size: 0.7rem;">R$ {{ "%.2f"|format(produto.total) }}</span>
+                                                </div>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            <!-- Vendas por Dia -->
+                            {% if dados.vendas_por_dia %}
+                            <div class="col-12">
+                                <div class="card border-0 shadow-sm">
+                                    <div class="card-body p-2">
+                                        <h6 class="fw-bold mb-2" style="font-size: 0.85rem;">
+                                            <i class="bi bi-calendar-week text-primary me-2"></i> Últimos 7 Dias
+                                        </h6>
+                                        <div>
+                                            {% for venda_dia in dados.vendas_por_dia %}
+                                            <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
+                                                <small class="text-muted" style="font-size: 0.75rem;">{{ venda_dia.data }}</small>
+                                                <div>
+                                                    <span class="badge bg-primary me-2" style="font-size: 0.7rem;">{{ venda_dia.quantidade }}</span>
+                                                    <small class="fw-semibold text-success" style="font-size: 0.75rem;">R$ {{ "%.2f"|format(venda_dia.total) }}</small>
+                                                </div>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-shop text-muted" style="font-size: 4rem;"></i>
+            <p class="text-muted mt-3">Nenhuma barraca cadastrada ainda.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/busca.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const buscaInput = document.getElementById('busca-barracas');
+    const limparBtn = document.getElementById('limpar-busca-barracas');
+    const contador = document.getElementById('contador-barracas');
+    const barracasContainer = document.getElementById('barracas-container');
+    
+    // Busca de barracas
+    if (buscaInput) {
+        buscaInput.addEventListener('input', function() {
+            const termo = this.value.toLowerCase().trim();
+            let visiveis = 0;
+            
+            // Buscar na versão desktop (tabela)
+            if (barracasContainer) {
+                const rows = barracasContainer.querySelectorAll('.barraca-row');
+                rows.forEach(row => {
+                    const nome = row.dataset.barracaNome || '';
+                    const detalhesRow = row.nextElementSibling;
+                    
+                    if (nome.includes(termo)) {
+                        row.style.display = '';
+                        if (detalhesRow && detalhesRow.classList.contains('collapse')) {
+                            detalhesRow.style.display = '';
+                        }
+                        visiveis++;
+                    } else {
+                        row.style.display = 'none';
+                        if (detalhesRow && detalhesRow.classList.contains('collapse')) {
+                            detalhesRow.style.display = 'none';
+                        }
+                    }
+                });
+            }
+            
+            // Buscar na versão mobile (cards)
+            const barracasMobile = document.getElementById('barracas-container-mobile');
+            if (barracasMobile) {
+                const cards = barracasMobile.querySelectorAll('.barraca-card');
+                cards.forEach(card => {
+                    const nome = card.dataset.barracaNome || '';
+                    
+                    if (nome.includes(termo)) {
+                        card.style.display = '';
+                        visiveis++;
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            }
+            
+            if (contador) {
+                contador.textContent = visiveis;
+            }
+        });
+        
+        if (limparBtn) {
+            limparBtn.addEventListener('click', function() {
+                buscaInput.value = '';
+                buscaInput.dispatchEvent(new Event('input'));
+                buscaInput.focus();
+            });
+        }
+    }
+    
+    // Atualizar ícone do botão de expandir/recolher (desktop)
+    const expandirBtns = document.querySelectorAll('.btn-expandir');
+    expandirBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const icon = this.querySelector('i');
+            const targetId = this.getAttribute('data-bs-target');
+            const targetElement = document.querySelector(targetId);
+            
+            if (targetElement) {
+                targetElement.addEventListener('shown.bs.collapse', function() {
+                    if (icon) {
+                        icon.classList.remove('bi-chevron-down');
+                        icon.classList.add('bi-chevron-up');
+                    }
+                });
+                
+                targetElement.addEventListener('hidden.bs.collapse', function() {
+                    if (icon) {
+                        icon.classList.remove('bi-chevron-up');
+                        icon.classList.add('bi-chevron-down');
+                    }
+                });
+            }
+        });
+    });
+    
+    // Atualizar ícone do botão de expandir/recolher (mobile)
+    document.querySelectorAll('[data-bs-target^="#detalhes-mobile-"]').forEach(btn => {
+        const targetId = btn.getAttribute('data-bs-target');
+        const targetElement = document.querySelector(targetId);
+        
+        if (targetElement) {
+            const icon = btn.querySelector('i');
+            
+            // Listener para quando expandir
+            targetElement.addEventListener('shown.bs.collapse', function() {
+                if (icon) {
+                    icon.classList.remove('bi-chevron-down');
+                    icon.classList.add('bi-chevron-up');
+                }
+            });
+            
+            // Listener para quando recolher
+            targetElement.addEventListener('hidden.bs.collapse', function() {
+                if (icon) {
+                    icon.classList.remove('bi-chevron-up');
+                    icon.classList.add('bi-chevron-down');
+                }
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

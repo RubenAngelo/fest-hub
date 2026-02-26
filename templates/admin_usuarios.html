@@ -1,0 +1,714 @@
+{% extends "base.html" %}
+
+{% block title %}Usuários - Admin{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <h1 class="mb-0">
+                <i class="bi bi-people text-primary"></i> Gerenciar Usuários
+            </h1>
+            <a href="{{ url_for('admin_novo_usuario') }}" class="btn btn-primary btn-lg">
+                <i class="bi bi-person-plus"></i> Novo Usuário
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <p class="text-muted small mb-0 fw-semibold">Lista de Usuários</p>
+                    <span class="text-muted small" id="tabela-usuarios-contador">{{ usuarios|length }} usuário(s)</span>
+                </div>
+                {% if usuarios %}
+                    <div class="mb-3">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="text" class="form-control campo-busca" 
+                                   id="busca-usuarios" 
+                                   data-tabela="tabela-usuarios"
+                                   placeholder="Buscar por nome, email, tipo, barraca...">
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0 relatorio-tabela" id="tabela-usuarios">
+                            <thead>
+                                <tr>
+                                    <th>Nome</th>
+                                    <th>Email</th>
+                                    <th>Tipo</th>
+                                    <th>Barraca(s)</th>
+                                    <th>Status</th>
+                                    <th class="text-center" style="width: 180px;">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for usuario in usuarios %}
+                                <tr>
+                                    <td>{{ usuario.nome }}</td>
+                                    <td class="text-muted">{{ usuario.email }}</td>
+                                    <td>
+                                        {% if usuario.tipo == 'admin' %}Admin
+                                        {% elif usuario.tipo == 'caixa' %}Caixa
+                                        {% elif usuario.tipo == 'barraca' %}Barraca
+                                        {% elif usuario.tipo == 'financeiro' %}Financeiro
+                                        {% else %}{{ usuario.tipo }}{% endif %}
+                                    </td>
+                                    <td>
+                                        {% if usuario.tipo == 'barraca' and usuario.barracas.count() > 0 %}
+                                            {{ usuario.barracas.all()|map(attribute='nome')|join(', ') }}
+                                        {% elif usuario.tipo == 'barraca' %}
+                                            <span class="text-muted">Sem barraca</span>
+                                        {% else %}
+                                            <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ 'Ativo' if usuario.ativo else 'Inativo' }}</td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            {% if usuario.tipo in ['caixa', 'barraca'] %}
+                                            <button type="button" class="btn btn-outline-secondary consultar-historico-usuario" 
+                                                    data-usuario-id="{{ usuario.id }}"
+                                                    data-usuario-nome="{{ usuario.nome }}"
+                                                    data-usuario-tipo="{{ usuario.tipo }}"
+                                                    title="Consultar Histórico">
+                                                <i class="bi bi-clock-history"></i>
+                                            </button>
+                                            {% endif %}
+                                            {% if usuario.id != current_user.id %}
+                                            <a href="{{ url_for('admin_incorporar_usuario', usuario_id=usuario.id) }}" 
+                                               class="btn btn-outline-secondary" title="Entrar como este usuário">
+                                                <i class="bi bi-person-gear"></i>
+                                            </a>
+                                            {% endif %}
+                                            <a href="{{ url_for('admin_editar_usuario', usuario_id=usuario.id) }}" 
+                                               class="btn btn-outline-primary" title="Editar">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-outline-{{ 'secondary' if usuario.ativo else 'success' }} toggle-usuario" 
+                                                    data-usuario-id="{{ usuario.id }}"
+                                                    data-usuario-ativo="{{ usuario.ativo|lower }}"
+                                                    {% if usuario.id == current_user.id %}disabled title="Você não pode desativar a si mesmo"{% else %}title="{{ 'Desativar' if usuario.ativo else 'Ativar' }}"{% endif %}>
+                                                <i class="bi bi-{{ 'pause' if usuario.ativo else 'play' }}-fill"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-danger excluir-usuario" 
+                                                    data-usuario-id="{{ usuario.id }}"
+                                                    data-usuario-nome="{{ usuario.nome }}"
+                                                    {% if usuario.id == current_user.id %}disabled title="Você não pode excluir a si mesmo"{% else %}title="Excluir"{% endif %}>
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                        <!-- Versão Mobile (Cards) -->
+                        <div class="table-card-view" id="usuariosCardView">
+                            {% for usuario in usuarios %}
+                            <div class="table-card">
+                                <div class="table-card-header">
+                                    <h6 class="table-card-title">{{ usuario.nome }}</h6>
+                                    <span class="text-muted small">{{ 'Ativo' if usuario.ativo else 'Inativo' }}</span>
+                                </div>
+                                <div class="table-card-body">
+                                    <div class="table-card-row">
+                                        <span class="table-card-label">Email</span>
+                                        <span class="table-card-value">{{ usuario.email }}</span>
+                                    </div>
+                                    <div class="table-card-row">
+                                        <span class="table-card-label">Tipo</span>
+                                        <span class="table-card-value">
+                                            {% if usuario.tipo == 'admin' %}Admin
+                                            {% elif usuario.tipo == 'caixa' %}Caixa
+                                            {% elif usuario.tipo == 'barraca' %}Barraca
+                                            {% elif usuario.tipo == 'financeiro' %}Financeiro
+                                            {% else %}{{ usuario.tipo }}{% endif %}
+                                        </span>
+                                    </div>
+                                    {% if usuario.tipo == 'barraca' %}
+                                    <div class="table-card-row">
+                                        <span class="table-card-label">Barraca(s)</span>
+                                        <span class="table-card-value">
+                                            {% if usuario.barracas.count() > 0 %}
+                                                {{ usuario.barracas.all()|map(attribute='nome')|join(', ') }}
+                                            {% else %}
+                                                <span class="text-muted">Sem barraca</span>
+                                            {% endif %}
+                                        </span>
+                                    </div>
+                                    {% endif %}
+                                    <div class="table-card-row">
+                                        <span class="table-card-label">Ações</span>
+                                        <span class="table-card-value">
+                                            <div class="d-flex gap-2 flex-wrap">
+                                                {% if usuario.tipo in ['caixa', 'barraca'] %}
+                                                <button type="button" class="btn btn-sm btn-outline-secondary consultar-historico-usuario" 
+                                                        data-usuario-id="{{ usuario.id }}"
+                                                        data-usuario-nome="{{ usuario.nome }}"
+                                                        data-usuario-tipo="{{ usuario.tipo }}">
+                                                    <i class="bi bi-clock-history"></i>
+                                                </button>
+                                                {% endif %}
+                                                {% if usuario.id != current_user.id %}
+                                                <a href="{{ url_for('admin_incorporar_usuario', usuario_id=usuario.id) }}" 
+                                                   class="btn btn-sm btn-outline-secondary">
+                                                    <i class="bi bi-person-gear"></i>
+                                                </a>
+                                                {% endif %}
+                                                <a href="{{ url_for('admin_editar_usuario', usuario_id=usuario.id) }}" 
+                                                   class="btn btn-sm btn-outline-primary">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                                <button type="button" class="btn btn-sm btn-outline-{{ 'secondary' if usuario.ativo else 'success' }} toggle-usuario" 
+                                                        data-usuario-id="{{ usuario.id }}"
+                                                        data-usuario-ativo="{{ usuario.ativo|lower }}"
+                                                        {% if usuario.id == current_user.id %}disabled{% endif %}>
+                                                    <i class="bi bi-{{ 'pause' if usuario.ativo else 'play' }}-fill"></i>
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-outline-danger excluir-usuario" 
+                                                        data-usuario-id="{{ usuario.id }}"
+                                                        data-usuario-nome="{{ usuario.nome }}"
+                                                        {% if usuario.id == current_user.id %}disabled{% endif %}>
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </div>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-people fs-1 text-muted"></i>
+                        <p class="text-muted mt-3">Nenhum usuário cadastrado ainda.</p>
+                        <a href="{{ url_for('admin_novo_usuario') }}" class="btn btn-primary">
+                            <i class="bi bi-person-plus"></i> Cadastrar Primeiro Usuário
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Histórico do Usuário -->
+<div class="modal fade" id="modalHistoricoUsuario" tabindex="-1" aria-labelledby="modalHistoricoUsuarioLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom bg-light">
+                <h5 class="modal-title fw-semibold" id="modalHistoricoUsuarioLabel">
+                    <i class="bi bi-clock-history text-primary me-2"></i> Histórico de Atividades
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body p-4" id="historico-usuario-body">
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Carregando...</span>
+                    </div>
+                    <p class="mt-3 text-muted">Carregando histórico...</p>
+                </div>
+            </div>
+            <div class="modal-footer border-top bg-light">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x me-2"></i> Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/busca.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Toggle ativar/desativar usuário
+    document.querySelectorAll('.toggle-usuario').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const usuarioId = this.dataset.usuarioId;
+            const ativo = this.dataset.usuarioAtivo === 'true';
+            
+            confirmarAcao(
+                `${ativo ? 'Desativar' : 'Ativar'} Usuário`,
+                `Deseja ${ativo ? 'desativar' : 'ativar'} este usuário?`
+            ).then(confirmar => {
+                if (!confirmar) return;
+                executarToggleUsuario(usuarioId, this);
+            });
+        });
+    });
+    
+    // Excluir usuário
+    document.querySelectorAll('.excluir-usuario').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const usuarioId = this.dataset.usuarioId;
+            const usuarioNome = this.dataset.usuarioNome;
+            
+            confirmarAcao(
+                'Excluir Usuário',
+                `Tem certeza que deseja excluir o usuário "${usuarioNome}"? Esta ação não pode ser desfeita!`
+            ).then(confirmar => {
+                if (!confirmar) return;
+                executarExcluirUsuario(usuarioId, this);
+            });
+        });
+    });
+    
+    // Consultar histórico do usuário
+    document.querySelectorAll('.consultar-historico-usuario').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const usuarioId = this.dataset.usuarioId;
+            const usuarioNome = this.dataset.usuarioNome;
+            const usuarioTipo = this.dataset.usuarioTipo;
+            
+            buscarHistoricoUsuario(usuarioId, usuarioNome, usuarioTipo);
+        });
+    });
+});
+
+async function executarToggleUsuario(usuarioId, btnElement) {
+    btnElement.disabled = true;
+    const textoOriginal = btnElement.innerHTML;
+    btnElement.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    
+    try {
+        const response = await fetch(`/admin/usuario/${usuarioId}/toggle`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            mostrarModal('Sucesso', data.mensagem, 'success');
+            setTimeout(() => {
+                location.reload();
+            }, 1000);
+        } else {
+            mostrarModal('Erro', data.erro || 'Erro ao atualizar usuário', 'danger');
+            btnElement.disabled = false;
+            btnElement.innerHTML = textoOriginal;
+        }
+    } catch (error) {
+        console.error('Erro:', error);
+        mostrarModal('Erro', 'Erro ao processar requisição. Tente novamente.', 'danger');
+        btnElement.disabled = false;
+        btnElement.innerHTML = textoOriginal;
+    }
+}
+
+async function executarExcluirUsuario(usuarioId, btnElement) {
+    btnElement.disabled = true;
+    const textoOriginal = btnElement.innerHTML;
+    btnElement.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    
+    try {
+        const response = await fetch(`/admin/usuario/${usuarioId}/excluir`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            mostrarModal('Sucesso', data.mensagem, 'success');
+            setTimeout(() => {
+                location.reload();
+            }, 1000);
+        } else {
+            mostrarModal('Erro', data.erro || 'Erro ao excluir usuário', 'danger');
+            btnElement.disabled = false;
+            btnElement.innerHTML = textoOriginal;
+        }
+    } catch (error) {
+        console.error('Erro:', error);
+        mostrarModal('Erro', 'Erro ao processar requisição. Tente novamente.', 'danger');
+        btnElement.disabled = false;
+        btnElement.innerHTML = textoOriginal;
+    }
+}
+
+async function buscarHistoricoUsuario(usuarioId, usuarioNome, usuarioTipo) {
+    const modal = new bootstrap.Modal(document.getElementById('modalHistoricoUsuario'));
+    const modalBody = document.getElementById('historico-usuario-body');
+    
+    // Mostrar loading
+    modalBody.innerHTML = `
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Carregando...</span>
+            </div>
+            <p class="mt-3 text-muted">Carregando histórico...</p>
+        </div>
+    `;
+    
+    modal.show();
+    
+    try {
+        const response = await fetch(`/api/usuario/${usuarioId}/historico`);
+        const data = await response.json();
+        
+        if (!response.ok) {
+            throw new Error(data.erro || 'Erro ao buscar histórico');
+        }
+        
+        // Renderizar histórico
+        let html = `
+            <div class="mb-4 p-3 rounded-3 bg-light border-start border-4 border-primary">
+                <p class="mb-1 fw-semibold">${data.usuario.nome}</p>
+                <p class="text-muted small mb-0">${data.usuario.email} · ${data.usuario.tipo === 'caixa' ? 'Caixa' : 'Barraca'}</p>
+            </div>
+        `;
+        
+        if (usuarioTipo === 'caixa') {
+            // Histórico de Recargas
+            html += `
+                <div class="card mb-4 border-0 shadow-sm relatorio-card">
+                    <div class="card-body p-3">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                            <p class="text-muted small mb-0 fw-semibold">Recargas de crédito</p>
+                            <span class="text-muted small">${data.recargas.length}</span>
+                        </div>
+                    ${data.recargas.length > 0 ? `
+                        <div class="mb-2">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                <input type="text" class="form-control" id="busca-recargas" placeholder="Buscar por cliente, data ou valor..." data-tabela="tabela-recargas">
+                            </div>
+                        </div>
+                        <div class="table-responsive d-none d-md-block">
+                            <table class="table table-sm table-hover mb-0 relatorio-tabela" id="tabela-recargas">
+                                <thead>
+                                    <tr>
+                                        <th>Data/Hora</th>
+                                        <th>Cliente</th>
+                                        <th class="text-end">Valor</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${data.recargas.map((recarga, index) => `
+                                        <tr data-recarga-index="${index}">
+                                            <td data-busca="${recarga.data_hora}">${recarga.data_hora}</td>
+                                            <td data-busca="${recarga.cliente_nome.toLowerCase()}">${recarga.cliente_nome}</td>
+                                            <td class="text-end text-success" data-busca="${recarga.valor}">+ R$ ${parseFloat(recarga.valor).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.')}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="d-md-none">
+                            ${data.recargas.map((recarga, index) => `
+                                <div class="table-card mb-2" data-recarga-index="${index}">
+                                    <div class="table-card-header">
+                                        <h6 class="table-card-title">${recarga.cliente_nome}</h6>
+                                        <span class="text-success fw-semibold">+ R$ ${parseFloat(recarga.valor).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.')}</span>
+                                    </div>
+                                    <div class="table-card-body">
+                                        <div class="table-card-row">
+                                            <span class="table-card-label">Data</span>
+                                            <span class="table-card-value text-muted">${recarga.data_hora}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : `
+                        <div class="text-center py-4">
+                            <i class="bi bi-inbox fs-1 text-muted"></i>
+                            <p class="text-muted mt-2 mb-0">Nenhuma recarga registrada</p>
+                        </div>
+                    `}
+                    </div>
+                </div>
+            `;
+            
+            // Clientes Cadastrados
+            html += `
+                <div class="card border-0 shadow-sm relatorio-card mb-4">
+                    <div class="card-body p-3">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                            <p class="text-muted small mb-0 fw-semibold">Clientes relacionados</p>
+                            <span class="text-muted small">${data.clientes_cadastrados.length}</span>
+                        </div>
+                    ${data.clientes_cadastrados.length > 0 ? `
+                        <div class="mb-2">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                <input type="text" class="form-control" id="busca-clientes" placeholder="Buscar por nome, data ou saldo..." data-tabela="tabela-clientes">
+                            </div>
+                        </div>
+                        <div class="table-responsive d-none d-md-block">
+                            <table class="table table-sm table-hover mb-0 relatorio-tabela" id="tabela-clientes">
+                                <thead>
+                                    <tr>
+                                        <th>Nome</th>
+                                        <th>Data cadastro</th>
+                                        <th class="text-end">Saldo</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${data.clientes_cadastrados.map((cliente, index) => `
+                                        <tr data-cliente-index="${index}">
+                                            <td data-busca="${cliente.nome.toLowerCase()}">${cliente.nome}</td>
+                                            <td data-busca="${cliente.data_criacao}" class="text-muted">${cliente.data_criacao}</td>
+                                            <td class="text-end" data-busca="${cliente.saldo}">R$ ${parseFloat(cliente.saldo).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.')}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="d-md-none">
+                            ${data.clientes_cadastrados.map((cliente, index) => `
+                                <div class="table-card mb-2" data-cliente-index="${index}">
+                                    <div class="table-card-header">
+                                        <h6 class="table-card-title">${cliente.nome}</h6>
+                                        <span class="table-card-value">R$ ${parseFloat(cliente.saldo).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.')}</span>
+                                    </div>
+                                    <div class="table-card-body">
+                                        <div class="table-card-row">
+                                            <span class="table-card-label">Data</span>
+                                            <span class="table-card-value text-muted">${cliente.data_criacao}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : `
+                        <div class="text-center py-4">
+                            <i class="bi bi-inbox fs-1 text-muted"></i>
+                            <p class="text-muted mt-2 mb-0">Nenhum cliente relacionado</p>
+                        </div>
+                    `}
+                    </div>
+                </div>
+            `;
+        } else if (usuarioTipo === 'barraca') {
+            // Histórico de Vendas
+            html += `
+                <div class="card border-0 shadow-sm relatorio-card">
+                    <div class="card-body p-3">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                            <p class="text-muted small mb-0 fw-semibold">Vendas realizadas</p>
+                            <span class="text-muted small">${data.vendas.length}</span>
+                        </div>
+                    ${data.vendas.length > 0 ? `
+                        <div class="mb-2">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                <input type="text" class="form-control" id="busca-vendas" placeholder="Buscar por cliente, produto, data ou valor..." data-tabela="tabela-vendas">
+                            </div>
+                        </div>
+                        <div class="table-responsive d-none d-md-block">
+                            <table class="table table-sm table-hover mb-0 relatorio-tabela" id="tabela-vendas">
+                                <thead>
+                                    <tr>
+                                        <th>Data/Hora</th>
+                                        <th>Cliente</th>
+                                        <th>Produto</th>
+                                        <th class="text-end">Qtd</th>
+                                        <th class="text-end">Valor</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${data.vendas.map((venda, index) => `
+                                        <tr data-venda-index="${index}">
+                                            <td data-busca="${venda.data_hora}" class="text-muted">${venda.data_hora}</td>
+                                            <td data-busca="${venda.cliente_nome.toLowerCase()}">${venda.cliente_nome}</td>
+                                            <td data-busca="${venda.produto_nome.toLowerCase()}">${venda.produto_nome}</td>
+                                            <td class="text-end" data-busca="${venda.quantidade}">${venda.quantidade}</td>
+                                            <td class="text-end" data-busca="${venda.valor}">- R$ ${parseFloat(venda.valor).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.')}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="d-md-none">
+                            ${data.vendas.map((venda, index) => `
+                                <div class="table-card mb-2" data-venda-index="${index}">
+                                    <div class="table-card-header">
+                                        <h6 class="table-card-title">${venda.produto_nome}</h6>
+                                        <span class="text-muted small">${venda.data_hora}</span>
+                                    </div>
+                                    <div class="table-card-body">
+                                        <div class="table-card-row">
+                                            <span class="table-card-label">Cliente</span>
+                                            <span class="table-card-value">${venda.cliente_nome}</span>
+                                        </div>
+                                        <div class="table-card-row">
+                                            <span class="table-card-label">Qtd</span>
+                                            <span class="table-card-value">${venda.quantidade}</span>
+                                        </div>
+                                        <div class="table-card-row">
+                                            <span class="table-card-label">Valor</span>
+                                            <span class="table-card-value fw-semibold">- R$ ${parseFloat(venda.valor).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.')}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : `
+                        <div class="text-center py-4">
+                            <i class="bi bi-inbox fs-1 text-muted"></i>
+                            <p class="text-muted mt-2 mb-0">Nenhuma venda registrada</p>
+                        </div>
+                    `}
+                    </div>
+                </div>
+            `;
+        }
+        
+        modalBody.innerHTML = html;
+        
+        // Adicionar funcionalidade de busca para cada tabela
+        setTimeout(() => {
+            // Busca de recargas
+            const buscaRecargas = document.getElementById('busca-recargas');
+            if (buscaRecargas) {
+                buscaRecargas.addEventListener('input', function() {
+                    filtrarTabela('tabela-recargas', this.value);
+                });
+            }
+            
+            // Busca de clientes
+            const buscaClientes = document.getElementById('busca-clientes');
+            if (buscaClientes) {
+                buscaClientes.addEventListener('input', function() {
+                    filtrarTabela('tabela-clientes', this.value);
+                });
+            }
+            
+            // Busca de vendas
+            const buscaVendas = document.getElementById('busca-vendas');
+            if (buscaVendas) {
+                buscaVendas.addEventListener('input', function() {
+                    filtrarTabela('tabela-vendas', this.value);
+                });
+            }
+        }, 100);
+    } catch (error) {
+        console.error('Erro ao buscar histórico:', error);
+        modalBody.innerHTML = `
+            <div class="alert alert-danger">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                Erro ao carregar histórico: ${error.message}
+            </div>
+        `;
+    }
+}
+
+function filtrarTabela(tabelaId, termoBusca) {
+    const tabela = document.getElementById(tabelaId);
+    if (!tabela) return;
+    
+    const termo = termoBusca.toLowerCase().trim();
+    let linhasVisiveis = 0;
+    
+    // Filtrar tabela desktop
+    const linhas = tabela.querySelectorAll('tbody tr');
+    linhas.forEach(linha => {
+        const colunas = linha.querySelectorAll('td[data-busca]');
+        let encontrado = false;
+        
+        if (termo === '') {
+            encontrado = true;
+        } else {
+            colunas.forEach(coluna => {
+                const texto = coluna.getAttribute('data-busca').toLowerCase();
+                if (texto.includes(termo)) {
+                    encontrado = true;
+                }
+            });
+        }
+        
+        if (encontrado) {
+            linha.style.display = '';
+            linhasVisiveis++;
+        } else {
+            linha.style.display = 'none';
+        }
+    });
+    
+    // Filtrar cards mobile
+    const cards = document.querySelectorAll(`[data-${tabelaId.replace('tabela-', '')}-index]`);
+    cards.forEach(card => {
+        const index = card.getAttribute(`data-${tabelaId.replace('tabela-', '')}-index`);
+        const linha = tabela.querySelector(`tr[data-${tabelaId.replace('tabela-', '')}-index="${index}"]`);
+        
+        if (linha && linha.style.display === 'none') {
+            card.style.display = 'none';
+        } else if (linha && linha.style.display === '') {
+            card.style.display = '';
+            linhasVisiveis++;
+        } else if (!linha) {
+            // Se não encontrar linha correspondente, filtrar pelo conteúdo do card
+            const textoCard = card.textContent.toLowerCase();
+            if (termo === '' || textoCard.includes(termo)) {
+                card.style.display = '';
+                linhasVisiveis++;
+            } else {
+                card.style.display = 'none';
+            }
+        }
+    });
+    
+    // Mostrar mensagem se não houver resultados
+    const tbody = tabela.querySelector('tbody');
+    let mensagemSemResultados = tbody ? tbody.querySelector('.sem-resultados') : null;
+    const cardBody = tabela.closest('.card-body');
+    const containerMobile = cardBody ? cardBody.querySelector('.d-md-none') : null;
+    let mensagemMobile = containerMobile ? containerMobile.querySelector('.sem-resultados-mobile') : null;
+    
+    if (linhasVisiveis === 0 && termo !== '') {
+        // Mensagem para desktop
+        if (tbody && !mensagemSemResultados) {
+            mensagemSemResultados = document.createElement('tr');
+            mensagemSemResultados.className = 'sem-resultados';
+            mensagemSemResultados.innerHTML = `
+                <td colspan="100%" class="text-center py-4">
+                    <i class="bi bi-search fs-1 text-muted"></i>
+                    <p class="text-muted mt-2">Nenhum resultado encontrado</p>
+                </td>
+            `;
+            tbody.appendChild(mensagemSemResultados);
+        }
+        if (mensagemSemResultados) {
+            mensagemSemResultados.style.display = '';
+        }
+        
+        // Mensagem para mobile
+        if (containerMobile && !mensagemMobile) {
+            mensagemMobile = document.createElement('div');
+            mensagemMobile.className = 'sem-resultados-mobile text-center py-4';
+            mensagemMobile.innerHTML = `
+                <i class="bi bi-search fs-1 text-muted"></i>
+                <p class="text-muted mt-2">Nenhum resultado encontrado</p>
+            `;
+            containerMobile.appendChild(mensagemMobile);
+        }
+        if (mensagemMobile) {
+            mensagemMobile.style.display = '';
+        }
+    } else {
+        if (mensagemSemResultados) {
+            mensagemSemResultados.style.display = 'none';
+        }
+        if (mensagemMobile) {
+            mensagemMobile.style.display = 'none';
+        }
+    }
+}
+</script>
+{% endblock %}
+

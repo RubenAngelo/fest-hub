@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Criar conta - MyEventHub</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+</head>
+<body class="login-page">
+    <div class="login-container">
+        <div class="container">
+            <div class="row justify-content-center align-items-center min-vh-100">
+                <div class="col-12 col-sm-10 col-md-8 col-lg-5 col-xl-4">
+                    <div class="login-card">
+                        <div class="login-header">
+                            <div class="login-logo">
+                                <img src="{{ url_for('serve_logo', filename='myeventhub_logo.png') }}" alt="MyEventHub" class="login-logo-img">
+                            </div>
+                            <h1 class="login-title">Criar conta no MyEventHub</h1>
+                            <p class="login-subtitle">Organize seus eventos com créditos digitais</p>
+                        </div>
+
+                        {% with messages = get_flashed_messages(with_categories=true) %}
+                            {% if messages %}
+                                {% for category, message in messages %}
+                                    <div class="alert alert-{{ category }} alert-dismissible fade show login-alert" role="alert">
+                                        <i class="bi bi-{{ 'check-circle' if category == 'success' else 'exclamation-triangle' if category == 'warning' else 'info-circle' if category == 'info' else 'x-circle' }} me-2"></i>
+                                        {{ message }}
+                                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                                    </div>
+                                {% endfor %}
+                            {% endif %}
+                        {% endwith %}
+
+                        <form method="POST" action="{{ url_for('signup') }}" class="login-form" id="signupForm" novalidate>
+                            <div class="form-group">
+                                <label for="nome" class="form-label">
+                                    <i class="bi bi-person"></i>
+                                    <span>Nome completo</span>
+                                </label>
+                                <div class="input-wrapper">
+                                    <input type="text"
+                                           class="form-control"
+                                           id="nome"
+                                           name="nome"
+                                           placeholder="Seu nome"
+                                           required
+                                           value="{{ request.form.get('nome', '') }}">
+                                    <i class="bi bi-person input-icon"></i>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="email" class="form-label">
+                                    <i class="bi bi-envelope"></i>
+                                    <span>Email</span>
+                                </label>
+                                <div class="input-wrapper">
+                                    <input type="email"
+                                           class="form-control"
+                                           id="email"
+                                           name="email"
+                                           placeholder="seu@email.com"
+                                           required
+                                           autocomplete="email"
+                                           value="{{ request.form.get('email', '') }}">
+                                    <i class="bi bi-envelope input-icon"></i>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="organizacao" class="form-label">
+                                    <i class="bi bi-building"></i>
+                                    <span>Organização / Empresa <small class="text-muted">(opcional)</small></span>
+                                </label>
+                                <div class="input-wrapper">
+                                    <input type="text"
+                                           class="form-control"
+                                           id="organizacao"
+                                           name="organizacao"
+                                           placeholder="Nome da sua organização"
+                                           value="{{ request.form.get('organizacao', '') }}">
+                                    <i class="bi bi-building input-icon"></i>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="senha" class="form-label">
+                                    <i class="bi bi-lock"></i>
+                                    <span>Senha</span>
+                                </label>
+                                <div class="input-wrapper">
+                                    <input type="password"
+                                           class="form-control"
+                                           id="senha"
+                                           name="senha"
+                                           placeholder="Mínimo 8 caracteres"
+                                           required
+                                           minlength="8"
+                                           autocomplete="new-password">
+                                    <i class="bi bi-lock input-icon"></i>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="senha_confirmacao" class="form-label">
+                                    <i class="bi bi-lock-fill"></i>
+                                    <span>Confirmar senha</span>
+                                </label>
+                                <div class="input-wrapper">
+                                    <input type="password"
+                                           class="form-control"
+                                           id="senha_confirmacao"
+                                           name="senha_confirmacao"
+                                           placeholder="Repita sua senha"
+                                           required
+                                           minlength="8"
+                                           autocomplete="new-password">
+                                    <i class="bi bi-lock-fill input-icon"></i>
+                                </div>
+                            </div>
+
+                            <div class="form-group form-check mt-2">
+                                <input class="form-check-input" type="checkbox" value="1" id="aceite_termos" name="aceite_termos" required>
+                                <label class="form-check-label small text-muted" for="aceite_termos">
+                                    Eu li e aceito os <a href="#" class="link-primary">Termos de Uso</a> e a <a href="#" class="link-primary">Política de Privacidade</a>.
+                                </label>
+                            </div>
+
+                            <button type="submit" class="btn btn-login" id="btnSignup">
+                                <span class="btn-text">
+                                    <i class="bi bi-person-plus-fill me-2"></i>
+                                    Criar conta
+                                </span>
+                                <span class="btn-loader d-none">
+                                    <span class="spinner-border spinner-border-sm me-2"></span>
+                                    Criando conta...
+                                </span>
+                            </button>
+                        </form>
+
+                        <div class="login-footer">
+                            <p class="login-footer-text mb-1">
+                                <span class="text-muted">Já tem conta?</span>
+                                <a href="{{ url_for('login') }}" class="ms-1">Fazer login</a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+

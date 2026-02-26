@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Crachá - {{ cliente.nome }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="alert alert-info border-0 shadow-sm">
+        Esta página foi substituída pela visualização de crachá.
+        <a class="alert-link" href="{{ url_for('caixa_cracha', cliente_id=cliente.id) }}">Clique aqui para continuar</a>.
+    </div>
+</div>
+
+<script>
+    window.location.replace("{{ url_for('caixa_cracha', cliente_id=cliente.id) }}");
+</script>
+<noscript>
+    <div class="container">
+        <a class="btn btn-primary" href="{{ url_for('caixa_cracha', cliente_id=cliente.id) }}">Abrir crachá</a>
+    </div>
+</noscript>
+{% endblock %}
+

@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Administração da Plataforma - FestHub{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="mb-2">
+            <i class="bi bi-gear-wide-connected text-primary"></i> Administração da Plataforma
+        </h1>
+        <p class="text-muted mb-0">Visão global do FestHub. Gerencie eventos e acesse o painel de qualquer um como administrador.</p>
+    </div>
+</div>
+
+<!-- Resumo em cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 relatorio-card">
+            <div class="card-body p-3">
+                <p class="text-muted small mb-1 fw-semibold">Total de eventos</p>
+                <p class="mb-0 fs-4 fw-bold">{{ total_eventos }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-3">
+        <div class="card border-0 shadow-sm h-100 relatorio-card">
+            <div class="card-body p-3">
+                <p class="text-muted small mb-1 fw-semibold">Eventos ativos</p>
+                <p class="mb-0 fs-4 fw-bold text-success">{{ eventos_ativos }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lista de eventos -->
+<div class="row">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <p class="text-muted small mb-0 fw-semibold">Eventos da plataforma</p>
+                    <a href="{{ url_for('super_evento_novo') }}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus-lg me-1"></i> Novo evento
+                    </a>
+                </div>
+                {% if eventos %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0 relatorio-tabela">
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th>Slug</th>
+                                <th>Dono do evento</th>
+                                <th>Domínio</th>
+                                <th>Status</th>
+                                <th>Criado em</th>
+                                <th class="text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for evento in eventos %}
+                            <tr>
+                                <td>
+                                    {{ evento.nome }}
+                                    {% if evento.is_default %}
+                                        <span class="text-muted small">(padrão)</span>
+                                    {% endif %}
+                                </td>
+                                <td><code class="small text-muted">{{ evento.slug }}</code></td>
+                                <td class="text-muted small">
+                                    {% set orgs = evento.organizadores.all() %}
+                                    {% if orgs %}{{ orgs|map(attribute='nome')|join(', ') }}{% else %}—{% endif %}
+                                </td>
+                                <td class="text-muted small">{{ evento.dominio or '—' }}</td>
+                                <td>{{ 'Ativo' if evento.ativo else 'Inativo' }}</td>
+                                <td class="text-muted small">
+                                    {{ evento.criado_em.strftime('%d/%m/%Y %H:%M') if evento.criado_em else '—' }}
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="{{ url_for('super_evento_editar', evento_id=evento.id) }}" class="btn btn-outline-primary" title="Editar">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <button type="button"
+                                                class="btn btn-outline-success btn-entrar-evento"
+                                                data-evento-id="{{ evento.id }}"
+                                                data-evento-nome="{{ evento.nome }}"
+                                                title="Entrar no evento">
+                                            <i class="bi bi-box-arrow-in-right"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-calendar-x fs-1 text-muted"></i>
+                    <p class="text-muted mt-3 mb-2">Nenhum evento cadastrado.</p>
+                    <a href="{{ url_for('super_evento_novo') }}" class="btn btn-primary">
+                        <i class="bi bi-plus-lg me-2"></i> Criar primeiro evento
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.btn-entrar-evento').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+            const eventoId = this.dataset.eventoId;
+            const eventoNome = this.dataset.eventoNome;
+
+            try {
+                const resp = await fetch(`/super/eventos/${eventoId}/entrar`, {
+                    method: 'POST'
+                });
+                const data = await resp.json();
+                if (resp.ok) {
+                    location.href = "{{ url_for('dashboard') }}";
+                } else {
+                    alert(data.erro || 'Não foi possível entrar no evento.');
+                }
+            } catch (e) {
+                console.error(e);
+                alert('Erro ao comunicar com o servidor.');
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

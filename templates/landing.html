@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block body_class %}landing-page{% endblock %}
+{% block title %}MyEventHub - Créditos digitais para eventos{% endblock %}
+
+{% block extra_css %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<section class="landing-hero">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <div class="hero-badge">
+                    <i class="bi bi-patch-check-fill"></i>
+                    <span>Plataforma para festas e eventos</span>
+                </div>
+                <h1 class="mb-3">
+                    Créditos digitais e crachás com <span class="highlight">QR Code</span> para o seu evento
+                </h1>
+                <p class="lead mb-4">
+                    Sem fichas físicas. Cadastro, vendas e relatórios em um só lugar. Controle total no celular ou no computador.
+                </p>
+                <div class="hero-cta d-flex flex-wrap gap-2 gap-sm-3">
+                    <a href="{{ url_for('signup') }}" class="btn btn-primary-landing btn-lg">
+                        <i class="bi bi-person-plus-fill me-2"></i>Criar conta grátis
+                    </a>
+                    <a href="{{ url_for('login') }}" class="btn btn-outline-secondary btn-lg">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Entrar
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="hero-visual">
+                    <div class="card-visual">
+                        <div class="icon-wrap">
+                            <i class="bi bi-qr-code-scan"></i>
+                        </div>
+                        <p class="text-muted mb-0 small">Escaneie o crachá nas barracas.<br>Créditos descontados na hora.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Benefícios -->
+<section class="landing-section alt">
+    <div class="container">
+        <p class="section-label text-center">Por que usar</p>
+        <h2 class="text-center mb-5">Tudo que você precisa para o evento</h2>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card benefit-card">
+                    <div class="card-body p-4">
+                        <div class="icon-box">
+                            <i class="bi bi-person-badge"></i>
+                        </div>
+                        <h5 class="card-title">Crachás profissionais</h5>
+                        <p class="card-text">
+                            Gere e imprima crachás VIP, Funcionário e Cliente. QR Code único por pessoa. Imprima em lote e ative no caixa.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card benefit-card">
+                    <div class="card-body p-4">
+                        <div class="icon-box">
+                            <i class="bi bi-credit-card-2-front"></i>
+                        </div>
+                        <h5 class="card-title">Créditos digitais</h5>
+                        <p class="card-text">
+                            Venda créditos no caixa. Barracas escaneiam o crachá e descontam o valor. Sem dinheiro físico, tudo rastreado.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card benefit-card">
+                    <div class="card-body p-4">
+                        <div class="icon-box">
+                            <i class="bi bi-graph-up-arrow"></i>
+                        </div>
+                        <h5 class="card-title">Relatórios em tempo real</h5>
+                        <p class="card-text">
+                            Vendas por barraca, saldos e histórico. Exporte para Excel e acompanhe o fluxo do evento ao vivo.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Como funciona -->
+<section class="landing-section">
+    <div class="container">
+        <p class="section-label text-center">Simples e rápido</p>
+        <h2 class="text-center mb-5">Como funciona</h2>
+        <div class="row g-4 steps-section justify-content-center">
+            <div class="col-lg-4">
+                <div class="d-flex align-items-start gap-3 step-item">
+                    <div class="step-number">1</div>
+                    <div>
+                        <h5>Crie seu evento</h5>
+                        <p>Cadastre nome, barracas e produtos. Tudo configurável em poucos minutos.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="d-flex align-items-start gap-3 step-item">
+                    <div class="step-number">2</div>
+                    <div>
+                        <h5>Gere os crachás</h5>
+                        <p>Imprima crachás com QR Code únicos. VIP, funcionário ou cliente, em lote ou avulso.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="d-flex align-items-start gap-3 step-item">
+                    <div class="step-number">3</div>
+                    <div>
+                        <h5>Gerencie no dia</h5>
+                        <p>Ative crachás no caixa, venda créditos e acompanhe vendas em tempo real.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA -->
+<section class="landing-cta">
+    <div class="container">
+        <h2>Pronto para modernizar seu evento?</h2>
+        <p>Comece grátis. Sem cartão de crédito.</p>
+        <div class="d-flex flex-wrap gap-2 justify-content-center">
+            <a href="{{ url_for('signup') }}" class="btn btn-light btn-lg">
+                <i class="bi bi-person-plus-fill me-2"></i>Criar conta
+            </a>
+            <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-lg">
+                <i class="bi bi-box-arrow-in-right me-2"></i>Já tenho conta
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Números / Prova social -->
+<section class="landing-stats">
+    <div class="container">
+        <div class="row g-4 text-center">
+            <div class="col-4 col-md-4">
+                <div class="stat-item">
+                    <div class="stat-value">+Eventos</div>
+                    <div class="stat-label">gerenciados</div>
+                </div>
+            </div>
+            <div class="col-4 col-md-4">
+                <div class="stat-item">
+                    <div class="stat-value">QR Code</div>
+                    <div class="stat-label">em cada crachá</div>
+                </div>
+            </div>
+            <div class="col-4 col-md-4">
+                <div class="stat-item">
+                    <div class="stat-value">100%</div>
+                    <div class="stat-label">digital</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% block footer %}
+<!-- Footer da landing -->
+<footer class="landing-footer">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 footer-links mb-2">
+            <a href="{{ url_for('login') }}">Entrar</a>
+            <a href="{{ url_for('signup') }}">Cadastro</a>
+        </div>
+        <p class="copy text-center mb-0">MyEventHub &copy; 2026 — Créditos digitais para eventos</p>
+    </div>
+</footer>
+{% endblock footer %}
+{% endblock %}

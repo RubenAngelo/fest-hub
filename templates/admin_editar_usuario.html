@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Usuário - Admin{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12 col-md-8 col-lg-6 mx-auto">
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-4">
+                <p class="text-muted small mb-3 fw-semibold">Editar usuário</p>
+                <form method="POST">
+                    <div class="mb-4">
+                        <label for="nome" class="form-label fw-semibold mb-2">
+                            <i class="bi bi-person me-2 text-primary"></i> Nome Completo
+                        </label>
+                        <input type="text" class="form-control form-control-lg" id="nome" name="nome" 
+                               value="{{ usuario.nome }}" required autofocus
+                               style="border-radius: 12px; border: 2px solid #e5e7eb; padding: 12px 16px;">
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="email" class="form-label fw-semibold mb-2">
+                            <i class="bi bi-envelope me-2 text-primary"></i> Email
+                        </label>
+                        <input type="email" class="form-control form-control-lg" id="email" name="email" 
+                               value="{{ usuario.email }}" required
+                               style="border-radius: 12px; border: 2px solid #e5e7eb; padding: 12px 16px;">
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="senha" class="form-label fw-semibold mb-2">
+                            <i class="bi bi-lock me-2 text-primary"></i> Nova Senha
+                        </label>
+                        <input type="password" class="form-control form-control-lg" id="senha" name="senha" 
+                               placeholder="Deixe em branco para manter a senha atual"
+                               style="border-radius: 12px; border: 2px solid #e5e7eb; padding: 12px 16px;">
+                        <small class="text-muted mt-1 d-block">Deixe em branco para manter a senha atual</small>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="tipo" class="form-label fw-semibold mb-2">
+                            <i class="bi bi-tag me-2 text-primary"></i> Tipo de Usuário
+                        </label>
+                        <select class="form-select form-select-lg" id="tipo" name="tipo" required
+                                style="border-radius: 12px; border: 2px solid #e5e7eb; padding: 12px 16px;"
+                                onchange="toggleBarracaSelect()">
+                            <option value="admin" {% if usuario.tipo == 'admin' %}selected{% endif %}>Administrador</option>
+                            <option value="caixa" {% if usuario.tipo == 'caixa' %}selected{% endif %}>Caixa</option>
+                            <option value="barraca" {% if usuario.tipo == 'barraca' %}selected{% endif %}>Barraca</option>
+                            <option value="financeiro" {% if usuario.tipo == 'financeiro' %}selected{% endif %}>Financeiro</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-4" id="barraca-select-container" style="display: {% if usuario.tipo == 'barraca' %}block{% else %}none{% endif %};">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <label class="form-label fw-semibold mb-0">
+                                <i class="bi bi-shop me-2 text-primary"></i> Barracas
+                            </label>
+                            <span id="barraca-counter" class="badge bg-secondary">0 selecionadas</span>
+                        </div>
+                        
+                        <!-- Campo de busca -->
+                        <div class="position-relative mb-3">
+                            <input type="text" 
+                                   id="barraca-search" 
+                                   class="form-control form-control-lg" 
+                                   placeholder="🔍 Buscar barracas..." 
+                                   autocomplete="off"
+                                   style="border-radius: 12px; border: 2px solid #e5e7eb; padding: 12px 16px 12px 45px;">
+                            <i class="bi bi-search position-absolute" 
+                               style="left: 16px; top: 50%; transform: translateY(-50%); color: #9ca3af; font-size: 1.1rem;"></i>
+                            <button type="button" 
+                                    id="clear-search" 
+                                    class="btn btn-sm position-absolute d-none" 
+                                    style="right: 8px; top: 50%; transform: translateY(-50%); border: none; background: transparent; color: #9ca3af;">
+                                <i class="bi bi-x-circle"></i>
+                            </button>
+                        </div>
+
+                        <!-- Botões de ação rápida -->
+                        <div class="d-flex gap-2 mb-3">
+                            <button type="button" id="select-all-barracas" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-check-all me-1"></i> Selecionar Todas
+                            </button>
+                            <button type="button" id="deselect-all-barracas" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-x-square me-1"></i> Desmarcar Todas
+                            </button>
+                        </div>
+
+                        <!-- Lista de barracas -->
+                        <div id="barracas-list" 
+                             style="max-height: 350px; overflow-y: auto; border: 2px solid #e5e7eb; border-radius: 12px; padding: 12px; background: #f9fafb;">
+                            {% if barracas_todas %}
+                                {% for barraca in barracas_todas %}
+                                <div class="barraca-item mb-2 p-3 rounded" 
+                                     data-barraca-id="{{ barraca.id }}"
+                                     style="border: 2px solid {% if barraca.id in barracas_usuario_ids %}var(--primary-color){% else %}#e5e7eb{% endif %}; background: {% if barraca.id in barracas_usuario_ids %}var(--primary-lighter){% else %}white{% endif %}; transition: all 0.2s; cursor: pointer; user-select: none;"
+                                     onclick="if (!event.target.closest('input, label')) toggleBarracaCheckbox({{ barraca.id }});">
+                                    <div class="form-check d-flex align-items-center mb-0 gap-3">
+                                        <input class="form-check-input flex-shrink-0" 
+                                               type="checkbox" 
+                                               name="barraca_id" 
+                                               value="{{ barraca.id }}" 
+                                               id="barraca_{{ barraca.id }}"
+                                               {% if barraca.id in barracas_usuario_ids %}checked{% endif %}
+                                               onclick="event.stopPropagation(); atualizarContadorBarracas(); atualizarEstiloBarraca({{ barraca.id }});"
+                                               style="width: 1.25rem; height: 1.25rem; cursor: pointer; margin: 0;">
+                                        <label class="form-check-label flex-grow-1 mb-0" 
+                                               for="barraca_{{ barraca.id }}" 
+                                               style="cursor: pointer;"
+                                               onclick="event.stopPropagation();">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <span class="barraca-nome fw-semibold" style="font-size: 1rem; color: #1f2937;">
+                                                        {{ barraca.nome }}
+                                                    </span>
+                                                    {% if barraca.usuarios.count() > 0 %}
+                                                        <small class="barraca-usuarios text-muted d-block mt-1">
+                                                            <i class="bi bi-people me-1"></i>
+                                                            {{ barraca.usuarios.count() }} usuário(s) associado(s)
+                                                            {% if barraca.id in barracas_usuario_ids %}
+                                                                <span class="badge bg-primary ms-2">Você</span>
+                                                            {% endif %}
+                                                        </small>
+                                                    {% else %}
+                                                        <small class="text-success d-block mt-1">
+                                                            <i class="bi bi-check-circle me-1"></i> Disponível
+                                                        </small>
+                                                    {% endif %}
+                                                </div>
+                                                <i class="bi bi-chevron-right text-muted"></i>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="alert alert-warning mb-0">
+                                    <i class="bi bi-exclamation-triangle"></i> Nenhuma barraca cadastrada.
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <small class="text-muted mt-2 d-block">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Selecione uma ou mais barracas. Múltiplos usuários podem gerenciar a mesma barraca.
+                        </small>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <div class="form-check form-switch d-flex align-items-center gap-3">
+                            <input class="form-check-input flex-shrink-0" type="checkbox" id="ativo" name="ativo" 
+                                   {% if usuario.ativo %}checked{% endif %} style="width: 3rem; height: 1.5rem;">
+                            <label class="form-check-label fw-semibold mb-0" for="ativo">Usuário Ativo</label>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg fw-bold" 
+                                style="border-radius: 12px; padding: 14px; background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%); border: none; box-shadow: 0 4px 15px rgba(34, 139, 34, 0.4);">
+                            <i class="bi bi-check-circle me-2"></i> Salvar Alterações
+                        </button>
+                        <a href="{{ url_for('admin_usuarios') }}" class="btn btn-outline-secondary btn-lg" style="border-radius: 12px;">
+                            <i class="bi bi-arrow-left me-2"></i> Voltar
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleBarracaSelect() {
+    const tipoSelect = document.getElementById('tipo');
+    const barracaContainer = document.getElementById('barraca-select-container');
+    
+    if (tipoSelect.value === 'barraca') {
+        barracaContainer.style.display = 'block';
+    } else {
+        barracaContainer.style.display = 'none';
+        // Desmarcar todas as checkboxes
+        barracaContainer.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            cb.checked = false;
+        });
+    }
+}
+
+function toggleBarracaCheckbox(barracaId) {
+    const checkbox = document.getElementById('barraca_' + barracaId);
+    if (checkbox) {
+        checkbox.checked = !checkbox.checked;
+        atualizarEstiloBarraca(barracaId);
+        atualizarContadorBarracas();
+    }
+}
+
+function atualizarEstiloBarraca(barracaId) {
+    const checkbox = document.getElementById('barraca_' + barracaId);
+    const barracaItem = checkbox.closest('.barraca-item');
+    
+    if (checkbox.checked) {
+        barracaItem.style.borderColor = '#32CD32';
+        barracaItem.style.background = '#E6FFE6';
+        barracaItem.classList.add('selected');
+    } else {
+        barracaItem.style.borderColor = '#e5e7eb';
+        barracaItem.style.background = 'white';
+        barracaItem.classList.remove('selected');
+    }
+}
+
+function atualizarContadorBarracas() {
+    const checkboxes = document.querySelectorAll('#barracas-list input[type="checkbox"]:checked');
+    const contador = document.getElementById('barraca-counter');
+    if (contador) {
+        contador.textContent = checkboxes.length + ' selecionada(s)';
+    }
+}
+
+// Executar ao carregar a página
+document.addEventListener('DOMContentLoaded', function() {
+    toggleBarracaSelect();
+    
+    // Atualizar estilos iniciais
+    document.querySelectorAll('.barraca-item').forEach(item => {
+        const barracaId = item.dataset.barracaId;
+        if (barracaId) {
+            atualizarEstiloBarraca(parseInt(barracaId));
+        }
+    });
+    
+    atualizarContadorBarracas();
+});
+</script>
+
+<!-- Script de seleção de barracas -->
+<script src="{{ url_for('static', filename='js/selecao_barracas.js') }}"></script>
+
+<style>
+.barraca-item {
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+.barraca-item:hover {
+    border-color: var(--primary-color) !important;
+    background: #eff6ff !important;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.15);
+}
+
+.barraca-item.selected {
+    border-color: var(--primary-color) !important;
+    background: var(--primary-lighter) !important;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.2);
+}
+
+.barraca-item:active {
+    transform: translateX(2px) scale(0.98);
+}
+
+#barracas-list::-webkit-scrollbar {
+    width: 8px;
+}
+
+#barracas-list::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+
+#barracas-list::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+}
+
+#barracas-list::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+#barraca-search:focus {
+    border-color: var(--primary-color) !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+#barraca-search:not(:placeholder-shown) + .bi-search + #clear-search {
+    display: block !important;
+}
+</style>
+{% endblock %}
+

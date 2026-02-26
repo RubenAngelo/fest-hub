@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block title %}Novo Cliente - Caixa{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12 col-md-8 col-lg-6 mx-auto">
+        <div class="card border-0 shadow-sm relatorio-card">
+            <div class="card-body p-4">
+                <p class="text-muted small mb-3 fw-semibold">Novo cliente</p>
+                <!-- Área de Escaneamento de QR Code -->
+                <div class="mb-4" id="area-qr-scan">
+                    <div class="card border-2 border-primary" style="border-radius: 16px; overflow: hidden;">
+                        <div class="card-header bg-primary text-white">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <h6 class="mb-0 fw-bold">
+                                    <i class="bi bi-qr-code-scan me-2"></i> Vincular crachá
+                                </h6>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-sm btn-light" id="btn-toggle-scan">
+                                        <i class="bi bi-camera-video"></i> Câmera
+                                    </button>
+                                    <label class="btn btn-sm btn-light mb-0" for="input-imagem-cracha" title="Enviar foto do crachá">
+                                        <i class="bi bi-image"></i> Enviar imagem
+                                    </label>
+                                    <input type="file" id="input-imagem-cracha" accept="image/*" class="d-none" aria-label="Enviar imagem do crachá">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body p-3" id="scan-container" style="display: none;">
+                            <div class="text-center mb-3">
+                                <video id="video-scan" autoplay playsinline style="width: 100%; max-width: 400px; border-radius: 12px; display: none;"></video>
+                                <canvas id="canvas-scan" style="display: none;"></canvas>
+                                <div id="scan-status" class="text-muted">
+                                    <i class="bi bi-camera-video fs-4"></i>
+                                    <p class="mb-0 mt-2">Clique em "Iniciar Câmera" para escanear o QR code do crachá</p>
+                                </div>
+                            </div>
+                            <div id="qr-code-info" class="alert alert-success border-0 shadow-sm" style="display: none;">
+                                <div class="d-flex align-items-start">
+                                    <i class="bi bi-check-circle fs-4 me-3 text-success"></i>
+                                    <div class="flex-grow-1">
+                                        <strong class="d-block mb-2">
+                                            <i class="bi bi-qr-code me-2"></i>Crachá escaneado com sucesso!
+                                        </strong>
+                                        <div id="qr-code-details"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-danger" id="btn-parar-camera" style="display: none;">
+                                    <i class="bi bi-stop-circle"></i> Parar Câmera
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-limpar-qr" style="display: none;">
+                                    <i class="bi bi-x-circle"></i> Limpar
+                                </button>
+                            </div>
+                            {% if qr_codes_disponiveis|length > 0 %}
+                            <hr class="my-3">
+                            <label class="form-label small text-muted mb-2">Ou selecione um crachá disponível</label>
+                            <select id="select-cracha-disponivel" class="form-select form-select-sm">
+                                <option value="">— Selecione um crachá —</option>
+                                {% for qr in qr_codes_disponiveis %}
+                                <option value="{{ qr.qr_code_id }}">Crachá {{ qr.qr_code_id[:8].upper() }}… ({{ qr.data_geracao.strftime('%d/%m') }})</option>
+                                {% endfor %}
+                            </select>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                {% if qr_codes_disponiveis|length == 0 %}
+                <div class="alert alert-warning border-0 shadow-sm mb-4">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-exclamation-triangle fs-4 me-3"></i>
+                        <div>
+                            <strong>Atenção!</strong> Não há crachás pré-gerados disponíveis.
+                            <br>
+                            <small>O administrador precisa gerar crachás pré-gerados primeiro.</small>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="alert alert-info border-0 shadow-sm mb-4">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-info-circle fs-4 me-3"></i>
+                        <div>
+                            <strong>{{ qr_codes_disponiveis|length }} crachá(s) pré-gerado(s) disponível(is)</strong>
+                            <br>
+                            <small>Escaneie pela câmera, envie uma foto do crachá ou escolha um na lista. Só é possível vincular a um crachá pré-gerado disponível do evento.</small>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Informações do Crachá Vinculado (sempre visível após escanear) -->
+                <div id="cracha-vinculado-info" class="card border-success mb-4 shadow-sm" style="display: none; border-width: 2px !important;">
+                    <div class="card-header bg-success text-white">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <i class="bi bi-person-badge me-2"></i>
+                                <strong>Crachá vinculado</strong>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-light" id="btn-remover-cracha" title="Remover crachá">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="cracha-info-detalhes">
+                            <!-- Informações do crachá serão inseridas aqui via JavaScript -->
+                        </div>
+                    </div>
+                </div>
+                
+                <form method="POST" id="form-novo-cliente">
+                    <input type="hidden" id="qr_code_id_escanado" name="qr_code_id" value="">
+                    
+                    <div class="mb-4">
+                        <label for="nome" class="form-label fw-semibold mb-2">
+                            <i class="bi bi-person me-2 text-primary"></i> Nome do Cliente
+                        </label>
+                        <input type="text" class="form-control form-control-lg" id="nome" name="nome" 
+                               placeholder="Digite o nome completo" required
+                               style="border-radius: 12px; border: 2px solid #e5e7eb; padding: 12px 16px;">
+                        <small class="text-muted mt-1 d-block">Digite o nome completo do cliente</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold mb-2">
+                            <i class="bi bi-person-badge me-2 text-primary"></i> Tipo de crachá
+                        </label>
+                        <select name="tipo_cracha" class="form-select">
+                            <option value="cliente">Cliente / Participante</option>
+                            <option value="funcionario">Funcionário / Staff</option>
+                            <option value="vip">VIP / Convidado especial</option>
+                        </select>
+                        <small class="text-muted mt-1 d-block">Defina o tipo de crachá para personalizar o layout.</small>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold mb-2">
+                            <i class="bi bi-type me-2 text-primary"></i> Nome no crachá (opcional)
+                        </label>
+                        <input type="text" name="nome_no_cracha" class="form-control"
+                               placeholder="Nome que aparecerá impresso no crachá">
+                        <small class="text-muted mt-1 d-block">Se vazio, será usado o nome completo do cliente.</small>
+                    </div>
+                    
+                    <!-- Preview ao vivo do crachá -->
+                    <div class="mb-4">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-header bg-light">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-semibold">
+                                        <i class="bi bi-person-badge me-2 text-primary"></i> Preview do crachá
+                                    </span>
+                                    <small class="text-muted">Atualiza conforme você digita.</small>
+                                </div>
+                            </div>
+                            <div class="card-body text-center">
+                                <div class="d-inline-flex flex-column flex-md-row align-items-center gap-3">
+                                    <div>
+                                        <span class="d-block small text-muted mb-1">Frente</span>
+                                        <img id="preview-cracha-frente" 
+                                             src="{{ url_for('cracha_preview_frente') }}"
+                                             alt="Preview frente"
+                                             class="img-fluid rounded border"
+                                             style="max-height: 220px;">
+                                    </div>
+                                    <div>
+                                        <span class="d-block small text-muted mb-1">Verso</span>
+                                        <img id="preview-cracha-verso" 
+                                             src="{{ url_for('cracha_preview_verso') }}"
+                                             alt="Preview verso"
+                                             class="img-fluid rounded border"
+                                             style="max-height: 220px;">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Resumo antes de cadastrar -->
+                    <div id="resumo-cadastro" class="card border-primary mb-4 shadow-sm" style="display: none; border-width: 2px !important;">
+                        <div class="card-header bg-primary text-white">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <strong>Resumo do Cadastro</strong>
+                        </div>
+                        <div class="card-body">
+                            <div id="resumo-detalhes">
+                                <!-- Resumo será preenchido via JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg" id="btn-cadastrar" {% if qr_codes_disponiveis|length == 0 %}disabled{% endif %}>
+                            <i class="bi bi-check-circle"></i> Cadastrar Cliente
+                        </button>
+                        <a href="{{ url_for('caixa_clientes') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Voltar
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Biblioteca jsQR para escaneamento -->
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script src="{{ url_for('static', filename='js/caixa_scan_qr.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const nomeInput = document.getElementById('nome');
+    const nomeCrachaInput = document.querySelector('input[name="nome_no_cracha"]');
+    const tipoSelect = document.querySelector('select[name="tipo_cracha"]');
+    const qrHidden = document.getElementById('qr_code_id_escanado');
+    const imgFrente = document.getElementById('preview-cracha-frente');
+    const imgVerso = document.getElementById('preview-cracha-verso');
+
+    function buildUrl(base, params) {
+        const url = new URL(base, window.location.origin);
+        Object.entries(params).forEach(([k, v]) => {
+            if (v) url.searchParams.set(k, v);
+        });
+        return url.toString();
+    }
+
+    function atualizarPreview() {
+        if (!imgFrente || !imgVerso) return;
+        const nome = nomeInput ? nomeInput.value : '';
+        const nomeCracha = nomeCrachaInput ? nomeCrachaInput.value : '';
+        const tipo = tipoSelect ? tipoSelect.value : 'cliente';
+        const qr = qrHidden ? qrHidden.value : '';
+
+        imgFrente.src = buildUrl("{{ url_for('cracha_preview_frente') }}", {
+            nome: nome,
+            nome_no_cracha: nomeCracha,
+            tipo_cracha: tipo
+        });
+        imgVerso.src = buildUrl("{{ url_for('cracha_preview_verso') }}", {
+            tipo_cracha: tipo,
+            qr_code_id: qr || 'PREVIEW-QR'
+        });
+    }
+
+    if (nomeInput) nomeInput.addEventListener('input', atualizarPreview);
+    if (nomeCrachaInput) nomeCrachaInput.addEventListener('input', atualizarPreview);
+    if (tipoSelect) tipoSelect.addEventListener('change', atualizarPreview);
+
+    // Integração com scanner: atualizar preview quando o QR for preenchido/limpo
+    window.__atualizarPreviewCracha = atualizarPreview;
+    atualizarPreview();
+});
+</script>
+{% endblock %}
+
